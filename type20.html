@@ -1,0 +1,2524 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>國小國語：打字冒險王 (追蹤飛彈版)</title>
+    <style>
+        :root {
+            --primary: #6c5ce7;
+            --secondary: #a29bfe;
+            --success: #00b894;
+            --danger: #ff7675;
+            --warning: #fdcb6e;
+            --bg: #f0f3f7;
+            --card-bg: #ffffff;
+            --text: #2d3436;
+            --space-bg: #2d3436;
+        }
+
+        body {
+            font-family: 'Segoe UI', "Microsoft JhengHei", sans-serif;
+            background-color: var(--bg);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            user-select: none;
+            overflow: hidden;
+        }
+
+        #game-container {
+            width: 100%;
+            max-width: 900px;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        /* --- 選單畫面 --- */
+        #menu-screen {
+            background: var(--card-bg);
+            padding: 40px;
+            border-radius: 30px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            width: 90%;
+            max-width: 600px;
+            z-index: 10;
+        }
+
+        h1 {
+            color: var(--primary);
+            margin-bottom: 30px;
+        }
+
+        .grade-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .grade-btn {
+            padding: 15px;
+            border: 2px solid var(--secondary);
+            background: white;
+            border-radius: 15px;
+            font-size: 18px;
+            font-weight: bold;
+            color: var(--text);
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .grade-btn:hover,
+        .grade-btn.selected {
+            background: var(--primary);
+            color: white;
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(108, 92, 231, 0.3);
+        }
+
+        .action-btn {
+            padding: 15px 30px;
+            font-size: 18px;
+            border-radius: 50px;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.3s;
+            margin: 5px;
+            display: inline-block;
+        }
+
+        .btn-basic {
+            background: var(--secondary);
+            color: white;
+        }
+
+        .btn-adv {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-boss {
+            background: var(--danger);
+            color: white;
+        }
+
+        .action-btn:hover {
+            transform: scale(1.05);
+            filter: brightness(1.1);
+        }
+
+        /* --- 練習模式 --- */
+        #practice-screen {
+            display: none;
+            background: var(--card-bg);
+            padding: 40px;
+            border-radius: 30px;
+            box-shadow: 0 20px 40px rgba(108, 92, 231, 0.1);
+            width: 90%;
+            max-width: 800px;
+            text-align: center;
+            position: relative;
+        }
+
+        .header-bar {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+        .mode-tags span {
+            background: #dfe6e9;
+            padding: 5px 10px;
+            border-radius: 10px;
+            font-size: 14px;
+            color: #636e72;
+        }
+
+        #practice-word-char {
+            font-size: 120px;
+            font-weight: bold;
+            color: var(--primary);
+            margin-bottom: 10px;
+            line-height: 1;
+        }
+
+        #word-display {
+            font-size: 40px;
+            font-weight: 800;
+            margin: 10px 0;
+            min-height: 60px;
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .char {
+            border-bottom: 4px solid #dfe6e9;
+            color: #b2bec3;
+            min-width: 30px;
+        }
+
+        .char.space-char {
+            border-bottom: 4px dashed #b2bec3;
+            min-width: 40px;
+            color: transparent;
+            position: relative;
+        }
+
+        .char.space-char::after {
+            content: '␣';
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            color: #dfe6e9;
+            font-size: 30px;
+        }
+
+        .char.active {
+            border-bottom-color: var(--primary);
+            color: var(--text);
+            transform: scale(1.1);
+        }
+
+        .char.space-char.active {
+            border-bottom-color: var(--primary);
+        }
+
+        .char.space-char.active::after {
+            color: var(--primary);
+        }
+
+        .char.correct {
+            color: var(--success);
+            border-bottom-color: var(--success);
+        }
+
+        .char.space-char.correct {
+            border-bottom-color: var(--success);
+        }
+
+        .char.space-char.correct::after {
+            color: var(--success);
+        }
+
+        .char.wrong {
+            color: var(--danger);
+            border-bottom-color: var(--danger);
+            animation: shake 0.4s;
+        }
+
+        /* --- 魔王戰鬥模式 --- */
+        #boss-screen {
+            display: none;
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            background: radial-gradient(circle at center, #2d3436 0%, #000000 100%);
+            overflow: hidden;
+        }
+
+        .star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle infinite alternate;
+        }
+
+        #player-ship {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            /* 移除預設的 rotate(-45deg)，改由 JS 控制 */
+            transform: translateX(-50%) rotate(-45deg);
+            font-size: 80px;
+            transition: left 0.2s;
+            z-index: 5;
+            filter: drop-shadow(0 0 10px cyan);
+            /* 讓旋轉中心在圖示的中心 */
+            transform-origin: center center;
+        }
+
+        .monster {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            z-index: 4;
+            width: 250px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .monster-visual-img-container {
+            position: relative;
+            width: 220px;
+            height: 220px;
+            animation: float 2s infinite ease-in-out;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .monster-img-element {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            filter: drop-shadow(0 0 15px rgba(255, 118, 117, 0.8));
+        }
+
+        .monster-belly-overlay {
+            position: absolute;
+            top: 60%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(255, 255, 255, 0.9);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 48px;
+            font-weight: 900;
+            color: #2d3436;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+            white-space: nowrap;
+            z-index: 2;
+            border: 3px solid rgba(0, 0, 0, 0.1);
+        }
+
+        .monster-zhuyin {
+            display: none;
+            justify-content: center;
+            gap: 5px;
+            margin-top: 5px;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 8px 15px;
+            border-radius: 10px;
+            animation: pop 0.3s;
+        }
+
+        .monster-zhuyin .char {
+            border-bottom: 3px solid rgba(255, 255, 255, 0.3);
+            color: rgba(255, 255, 255, 0.4);
+            min-width: 25px;
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .monster-zhuyin .char.active {
+            border-bottom-color: cyan;
+            color: white;
+            transform: scale(1.2);
+        }
+
+        .monster-zhuyin .char.correct {
+            border-bottom-color: var(--success);
+            color: var(--success);
+        }
+
+        .monster-zhuyin .char.space-char {
+            border-bottom-style: dashed;
+            min-width: 30px;
+        }
+
+        .monster-zhuyin .char.space-char::after {
+            color: rgba(255, 255, 255, 0.3);
+            font-size: 20px;
+        }
+
+        .monster-zhuyin .char.space-char.active::after {
+            color: cyan;
+        }
+
+        .monster-zhuyin .char.space-char.correct::after {
+            color: var(--success);
+        }
+
+        .monster-hp-bar {
+            width: 80%;
+            height: 8px;
+            background: #555;
+            margin: 5px auto 0;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .monster-hp-fill {
+            height: 100%;
+            background: var(--success);
+            width: 100%;
+            transition: width 0.1s;
+        }
+
+        /* --- 飛彈樣式 --- */
+        .laser {
+            position: absolute;
+            width: 6px;
+            height: 30px;
+            background: cyan;
+            box-shadow: 0 0 10px cyan;
+            border-radius: 3px;
+            z-index: 3;
+            transform-origin: bottom center;
+        }
+
+        .laser.multi {
+            background: #ffeaa7;
+            box-shadow: 0 0 15px #ffeaa7;
+            width: 8px;
+            height: 35px;
+        }
+
+        .laser.mega {
+            background: linear-gradient(to top, #ff7675, #fab1a0);
+            box-shadow: 0 0 20px #ff7675, 0 0 40px red;
+            width: 12px;
+            height: 100px;
+            border-radius: 10px;
+        }
+
+        .explosion {
+            position: absolute;
+            font-size: 100px;
+            animation: explode 0.5s forwards;
+            z-index: 6;
+            pointer-events: none;
+        }
+
+        /* --- UI Components --- */
+        #hint-box {
+            font-size: 20px;
+            margin-top: 20px;
+            color: #636e72;
+        }
+
+        .key-cap {
+            display: inline-block;
+            padding: 5px 12px;
+            border: 2px solid #b2bec3;
+            border-radius: 8px;
+            font-weight: bold;
+            background: white;
+        }
+
+        #boss-hud {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            text-shadow: 0 0 5px black;
+        }
+
+        .hud-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: white;
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .heart {
+            color: var(--danger);
+        }
+
+        .combo-display {
+            color: cyan;
+            font-size: 28px;
+            font-style: italic;
+            text-shadow: 0 0 10px cyan;
+        }
+
+        #back-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            padding: 10px 20px;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid white;
+            border-radius: 20px;
+            cursor: pointer;
+            z-index: 20;
+        }
+
+        /* Animations */
+        @keyframes shake {
+
+            0%,
+            100% {
+                transform: translateX(0)
+            }
+
+            25% {
+                transform: translateX(-10px)
+            }
+
+            75% {
+                transform: translateX(10px)
+            }
+        }
+
+        @keyframes shake-screen {
+
+            0%,
+            100% {
+                transform: translate(0, 0)
+            }
+
+            25% {
+                transform: translate(-5px, 5px)
+            }
+
+            75% {
+                transform: translate(5px, -5px)
+            }
+        }
+
+        @keyframes twinkle {
+            0% {
+                opacity: 0.3
+            }
+
+            100% {
+                opacity: 1
+            }
+        }
+
+        @keyframes float {
+
+            0%,
+            100% {
+                transform: translateY(0)
+            }
+
+            50% {
+                transform: translateY(-10px)
+            }
+        }
+
+        @keyframes explode {
+            0% {
+                transform: scale(0.5);
+                opacity: 1;
+            }
+
+            100% {
+                transform: scale(2);
+                opacity: 0;
+            }
+        }
+
+        @keyframes pop {
+            0% {
+                transform: translateX(-50%) scale(0.5);
+                opacity: 0;
+            }
+
+            100% {
+                transform: translateX(-50%) scale(1);
+                opacity: 1;
+            }
+        }
+
+        @keyframes combo-pulse {
+            0% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.3);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        #modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        #modal-content {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+        }
+
+        #modal-title {
+            margin-top: 0;
+            font-size: 32px;
+            color: var(--primary);
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="game-container">
+
+        <!-- 1. 首頁選單 -->
+        <div id="menu-screen">
+            <h1>🚀 國小國語：打字冒險王</h1>
+
+            <h3>第一步：選擇年級</h3>
+            <div class="grade-grid" id="grade-selector">
+                <div class="grade-btn" onclick="selectGrade(1)">一年級</div>
+                <div class="grade-btn" onclick="selectGrade(2)">二年級</div>
+                <div class="grade-btn" onclick="selectGrade(3)">三年級</div>
+                <div class="grade-btn" onclick="selectGrade(4)">四年級</div>
+                <div class="grade-btn" onclick="selectGrade(5)">五年級</div>
+                <div class="grade-btn" onclick="selectGrade(6)">六年級</div>
+            </div>
+
+            <h3 id="step2-title" style="opacity:0.5;">第二步：選擇任務</h3>
+            <div id="action-buttons" style="opacity:0.5; pointer-events:none;">
+                <button class="action-btn btn-basic" onclick="startGame('practice-basic')">📝 注音練習 (無聲調)</button>
+                <button class="action-btn btn-adv" onclick="startGame('practice-adv')">💪 音調練習 (含聲調)</button>
+                <br>
+                <button class="action-btn btn-boss" onclick="startGame('boss')">👾 魔王挑戰 (限時十題)</button>
+            </div>
+
+            <div style="margin-top:20px; font-size:14px; color:#999;">
+                當前設定：<span id="current-setting">未選擇</span>
+            </div>
+        </div>
+
+        <!-- 2. 練習模式畫面 -->
+        <div id="practice-screen">
+            <button id="back-btn" onclick="goHome()"
+                style="background:#636e72; position:absolute; top:-50px; right:0;">回首頁</button>
+            <div class="header-bar">
+                <div class="mode-tags">
+                    <span id="practice-grade-tag">一年級</span>
+                    <span id="practice-mode-tag">注音</span>
+                </div>
+                <div style="font-size:20px; color:var(--primary);">
+                    進度: <b id="practice-progress">0/10</b> | 時間: <b id="practice-timer">0</b>s
+                </div>
+            </div>
+
+            <div id="practice-word-char"></div>
+
+            <div id="hint-text">請輸入注音</div>
+            <div id="word-display"></div>
+            <div id="keyboard-hint">按下：<span id="target-key">-</span></div>
+        </div>
+
+        <!-- 3. 魔王戰鬥畫面 -->
+        <div id="boss-screen">
+            <button id="back-btn" onclick="goHome()">逃跑</button>
+            <div id="boss-hud">
+                <div class="hud-row">
+                    <span>生命:</span>
+                    <span id="boss-lives">❤️❤️❤️</span>
+                </div>
+                <div class="hud-row">
+                    <span>進度:</span>
+                    <span id="boss-progress-text">0/10</span>
+                </div>
+                <div class="hud-row combo-display" id="combo-row" style="opacity:0;">
+                    <span>COMBO:</span>
+                    <span id="combo-count">0</span>
+                </div>
+            </div>
+
+            <div id="player-ship">🛩️</div>
+
+            <div id="monster-container"></div>
+        </div>
+
+    </div>
+
+    <!-- 結算視窗 -->
+    <div id="modal-overlay">
+        <div id="modal-content">
+            <h2 id="modal-title">任務完成！</h2>
+            <p id="modal-desc">做得好！</p>
+            <button class="action-btn btn-adv" onclick="goHome()">返回選單</button>
+        </div>
+    </div>
+
+    <script>
+        const monsterImgNormal = "https://drive.google.com/thumbnail?id=1AVuUF9Yrq5AN7FuqG0xydsTrdurNRETE&sz=w500";
+        const monsterImgSpecial = "https://drive.google.com/thumbnail?id=116Qpa_mXNA-LgZr3PGoe_SKaaTARjVug&sz=w500";
+
+        const gradeLibrary = {
+            1: {
+                words: [
+                    { word: "爸爸", zh: "ㄅㄚˋ ㄅㄚ˙" },
+                    { word: "媽媽", zh: "ㄇㄚ ㄇㄚ˙" },
+                    { word: "花朵", zh: "ㄏㄨㄚ ㄉㄨㄛˇ", type: 'special' },
+                    { word: "小狗", zh: "ㄒㄧㄠˇ ㄍㄡˇ" },
+                    { word: "太陽", zh: "ㄊㄞˋ ㄧㄤˊ" },
+                    { word: "天空", zh: "ㄊㄧㄢ ㄎㄨㄥ" },
+                    { word: "老師", zh: "ㄌㄠˇ ㄕ", },
+                    { word: "洗手", zh: "ㄒㄧˇ ㄕㄡˇ" },
+                    { word: "書包", zh: "ㄕㄨ ㄅㄠ" },
+                    { word: "白雲", zh: "ㄅㄞˊ ㄩㄣˊ" },
+                    { word: "公園", zh: "ㄍㄨㄥ ㄩㄢˊ" },
+                    { word: "快樂", zh: "ㄎㄨㄞˋ ㄌㄜˋ", type: 'special' },
+                    { word: "唱歌", zh: "ㄔㄤˋ ㄍㄜ" },
+                    { word: "朋友", zh: "ㄆㄥˊ ㄧㄡˇ" },
+                    { word: "學校", zh: "ㄒㄩㄝˊ ㄒㄧㄠˋ" },
+                    { word: "彩虹", zh: "ㄘㄞˇ ㄏㄨㄥˊ" },
+                    { word: "跑步", zh: "ㄆㄠˇ ㄅㄨˋ" },
+                    { word: "故事", zh: "ㄍㄨˋ ㄕˋ" },
+
+                ]
+            },
+            2: {
+                words: [
+                    { word: "時候", zh: "ㄕˊ ㄏㄡˋ" },
+                    { word: "冷冷", zh: "ㄌㄥˇ ㄌㄥˇ" },
+                    { word: "閃電", zh: "ㄕㄢˇ ㄉㄧㄢˋ" },
+                    { word: "難過", zh: "ㄋㄢˊ ㄍㄨㄛˋ", type: 'special' },
+                    { word: "烏雲密布", zh: "ㄨ ㄩㄣˊ ㄇㄧˋ ㄅㄨˋ" },
+                    { word: "傾盆大雨", zh: "ㄑㄧㄥ ㄆㄣˊ ㄉㄚˋ ㄩˇ" },
+                    { word: "充滿", zh: "ㄔㄨㄥ ㄇㄢˇ" },
+                    { word: "放晴", zh: "ㄈㄤˋ ㄑㄧㄥˊ" },
+                    { word: "出現", zh: "ㄔㄨ ㄒㄧㄢˋ" },
+                    { word: "美麗", zh: "ㄇㄟˇ ㄌㄧˋ" },
+                    { word: "彩虹", zh: "ㄘㄞˇ ㄏㄨㄥˊ" },
+                    { word: "老師", zh: "ㄌㄠˇ ㄕ" },
+                    { word: "希望", zh: "ㄒㄧ ㄨㄤˋ" },
+                    { word: "開始", zh: "ㄎㄞ ㄕˇ" },
+                    { word: "緊張", zh: "ㄐㄧㄣˇ ㄓㄤ" },
+                    { word: "因為", zh: "ㄧㄣ ㄨㄟˋ", type: 'special' },
+                    { word: "轉學生", zh: "ㄓㄨㄢˇ ㄒㄩㄝˊ ㄕㄥ", type: 'special' },
+                    { word: "不熟", zh: "ㄅㄨˋ ㄕㄡˊ" },
+                    { word: "知道", zh: "ㄓ ㄉㄠˋ" },
+                    { word: "怎麼辦", zh: "ㄗㄣˇ ㄇㄜ˙ ㄅㄢˋ" },
+                    { word: "消失", zh: "ㄒㄧㄠ ㄕ" },
+                    { word: "學習", zh: "ㄒㄩㄝˊ ㄒㄧˊ" },
+                    { word: "最後", zh: "ㄗㄨㄟˋ ㄏㄡˋ" },
+                    { word: "跳舞", zh: "ㄊㄧㄠˋ ㄨˇ" },
+                    { word: "國王", zh: "ㄍㄨㄛˊ ㄨㄤˊ" },
+                    { word: "喜歡", zh: "ㄒㄧˇ ㄏㄨㄢ" },
+                    { word: "大臣", zh: "ㄉㄚˋ ㄔㄣˊ" },
+                    { word: "一點", zh: "ㄧ ㄉㄧㄢˇ" },
+                    { word: "袖子", zh: "ㄒㄧㄡˋ ㄗ˙" },
+                    { word: "驚喜", zh: "ㄐㄧㄥ ㄒㄧˇ" },
+                    { word: "設計", zh: "ㄕㄜˋ ㄐㄧˋ" },
+                    { word: "發現", zh: "ㄈㄚ ㄒㄧㄢˋ" },
+                    { word: "方法", zh: "ㄈㄤ ㄈㄚˇ" },
+                    { word: "分享", zh: "ㄈㄣ ㄒㄧㄤˇ" },
+                    { word: "蝦蟆", zh: "ㄏㄚˊ ㄇㄚ˙", type: 'special' },
+                    { word: "青蛙", zh: "ㄑㄧㄥ ㄨㄚ" },
+                    { word: "靠近", zh: "ㄎㄠˋ ㄐㄧㄣˋ" },
+                    { word: "擔心", zh: "ㄉㄢ ㄒㄧㄣ" },
+                    { word: "如果", zh: "ㄖㄨˊ ㄍㄨㄛˇ" },
+                    { word: "腦袋瓜", zh: "ㄋㄠˇ ㄉㄞˋ ㄍㄨㄚ" },
+                    { word: "證明", zh: "ㄓㄥˋ ㄇㄧㄥˊ" },
+                    { word: "頂呱呱", zh: "ㄉㄧㄥˇ ㄍㄨㄚ ㄍㄨㄚ" },
+                    { word: "沙灘", zh: "ㄕㄚ ㄊㄢ" },
+                    { word: "海邊", zh: "ㄏㄞˇ ㄅㄧㄢ" },
+                    { word: "螃蟹", zh: "ㄆㄤˊ ㄒㄧㄝˋ" },
+                    { word: "可愛", zh: "ㄎㄜˇ ㄞˋ" },
+                    { word: "注意", zh: "ㄓㄨˋ ㄧˋ" },
+                    { word: "夕陽", zh: "ㄒㄧˋ ㄧㄤˊ" },
+                    { word: "腳丫", zh: "ㄐㄧㄠˇ ㄧㄚ" },
+                    { word: "腳印", zh: "ㄐㄧㄠˇ ㄧㄣˋ" },
+                    { word: "美麗", zh: "ㄇㄟˇ ㄌㄧˋ" },
+                    { word: "草叢", zh: "ㄘㄠˇ ㄘㄨㄥˊ" },
+                    { word: "奶奶", zh: "ㄋㄞˇ ㄋㄞ˙" },
+                    { word: "晚飯", zh: "ㄨㄢˇ ㄈㄢˋ" },
+                    { word: "散步", zh: "ㄙㄢˋ ㄅㄨˋ", type: 'special' },
+                    { word: "竹林", zh: "ㄓㄨˊ ㄌㄧㄣˊ" },
+                    { word: "盡頭", zh: "ㄐㄧㄣˋ ㄊㄡˊ" },
+                    { word: "眼睛", zh: "ㄧㄢˇ ㄐㄧㄥ" },
+                    { word: "那邊", zh: "ㄋㄚˋ ㄅㄧㄢ" },
+                    { word: "不一樣", zh: "ㄅㄨˋ ㄧ ㄧㄤˋ" },
+                    { word: "美食", zh: "ㄇㄟˇ ㄕˊ" },
+                    { word: "郊外", zh: "ㄐㄧㄠ ㄨㄞˋ" },
+                    { word: "活動", zh: "ㄏㄨㄛˊ ㄉㄨㄥˋ" },
+                    { word: "好奇", zh: "ㄏㄠˋ ㄑㄧˊ", type: 'special' },
+                    { word: "竹筒", zh: "ㄓㄨˊ ㄊㄨㄥˇ" },
+                    { word: "香味", zh: "ㄒㄧㄤ ㄨㄟˋ" },
+                    { word: "祖先", zh: "ㄗㄨˇ ㄒㄧㄢ" },
+                    { word: "便當盒", zh: "ㄅㄧㄢˋ ㄉㄤ ㄏㄜˊ", type: 'special' },
+                    { word: "艾粄", zh: "ㄞˋ ㄅㄢˇ" },
+                    { word: "客家人", zh: "ㄎㄜˋ ㄐㄧㄚ ㄖㄣˊ" },
+                    { word: "清明節", zh: "ㄑㄧㄥ ㄇㄧㄥˊ ㄐㄧㄝˊ" },
+                    { word: "保平安", zh: "ㄅㄠˇ ㄆㄧㄥˊ ㄢ" },
+                    { word: "越南春捲", zh: "ㄩㄝˋ ㄋㄢˊ ㄔㄨㄣ ㄐㄩㄢˇ" },
+                    { word: "介紹", zh: "ㄐㄧㄝˋ ㄕㄠˋ" },
+                    { word: "圓形", zh: "ㄩㄢˊ ㄒㄧㄥˊ" },
+                    { word: "白紙", zh: "ㄅㄞˊ ㄓˇ" },
+                    { word: "米紙", zh: "ㄇㄧˇ ㄓˇ" },
+                    { word: "舉手", zh: "ㄐㄩˇ ㄕㄡˇ" },
+                    { word: "食材", zh: "ㄕˊ ㄘㄞˊ" },
+                    { word: "蝦子", zh: "ㄒㄧㄚ ㄗ˙" },
+                    { word: "米線", zh: "ㄇㄧˇ ㄒㄧㄢˋ" },
+                    { word: "各種", zh: "ㄍㄜˋ ㄓㄨㄥˇ", type: 'special' },
+                    { word: "青菜", zh: "ㄑㄧㄥ ㄘㄞˋ" },
+                    { word: "小黃瓜", zh: "ㄒㄧㄠˇ ㄏㄨㄤˊ ㄍㄨㄚ" },
+                    { word: "沖澡", zh: "ㄔㄨㄥ ㄗㄠˇ", type: 'special' },
+                    { word: "紅蘿蔔", zh: "ㄏㄨㄥˊ ㄌㄨㄛˊ ㄅㄛ˙" },
+                    { word: "米粒", zh: "ㄇㄧˇ ㄌㄧˋ" },
+                    { word: "浴室", zh: "ㄩˋ ㄕˋ" },
+                    { word: "點名", zh: "ㄉㄧㄢˇ ㄇㄧㄥˊ" },
+                    { word: "海苔", zh: "ㄏㄞˇ ㄊㄞˊ", type: 'special' },
+                    { word: "蔬菜", zh: "ㄕㄨ ㄘㄞˋ" },
+                    { word: "通通", zh: "ㄊㄨㄥ ㄊㄨㄥ" },
+                    { word: "細心", zh: "ㄒㄧˋ ㄒㄧㄣ" },
+                    { word: "淡淡", zh: "ㄉㄢˋ ㄉㄢˋ" },
+                    { word: "表弟", zh: "ㄅㄧㄠˇ ㄉㄧˋ" },
+                    { word: "讀書", zh: "ㄉㄨˊ ㄕㄨ", type: 'special' },
+                    { word: "認識", zh: "ㄖㄣˋ ㄕˋ", type: 'special' },
+                    { word: "字謎", zh: "ㄗˋ ㄇㄧˊ" },
+                    { word: "回答", zh: "ㄏㄨㄟˊ ㄉㄚˊ", type: 'special' },
+                    { word: "搖搖頭", zh: "ㄧㄠˊ ㄧㄠˊ ㄊㄡˊ" },
+                    { word: "嘟著嘴", zh: "ㄉㄨ ㄓㄜ˙ ㄗㄨㄟˇ", type: 'special' },
+                    { word: "表哥", zh: "ㄅㄧㄠˇ ㄍㄜ" },
+                    { word: "數學", zh: "ㄕㄨˋ ㄒㄩㄝˊ", type: 'special' },
+                    { word: "趕緊", zh: "ㄍㄢˇ ㄐㄧㄣˇ" },
+                    { word: "突然", zh: "ㄊㄨˊ ㄖㄢˊ" },
+                    { word: "異口同聲", zh: "ㄧˋ ㄎㄡˇ ㄊㄨㄥˊ ㄕㄥ" },
+                    { word: "奇怪", zh: "ㄑㄧˊ ㄍㄨㄞˋ", type: 'special' },
+                    { word: "立刻", zh: "ㄌㄧˋ ㄎㄜˋ" },
+                    { word: "發慌", zh: "ㄈㄚ ㄏㄨㄤ" },
+                    { word: "仔細", zh: "ㄗˇ ㄒㄧˋ", type: 'special' },
+                    { word: "耳朵", zh: "ㄦˇ ㄉㄨㄛ" },
+                    { word: "主播", zh: "ㄓㄨˇ ㄅㄛˋ" },
+                    { word: "播報", zh: "ㄅㄛˋ ㄅㄠˋ" },
+                    { word: "用力", zh: "ㄩㄥˋ ㄌㄧˋ" },
+                    { word: "竟然", zh: "ㄐㄧㄥˋ ㄖㄢˊ" },
+                    { word: "嘴巴", zh: "ㄗㄨㄟˇ ㄅㄚ˙" },
+                    { word: "問東問西", zh: "ㄨㄣˋ ㄉㄨㄥ ㄨㄣˋ ㄒㄧ" },
+                    { word: "到底", zh: "ㄉㄠˋ ㄉㄧˇ", type: 'special' },
+                    { word: "妖怪", zh: "ㄧㄠ ㄍㄨㄞˋ" },
+                    { word: "詠鵝", zh: "ㄩㄥˇ ㄜˊ" },
+                    { word: "詩人", zh: "ㄕ ㄖㄣˊ" },
+                    { word: "伸長", zh: "ㄕㄣ ㄔㄤˊ", type: 'special' },
+                    { word: "脖子", zh: "ㄅㄛˊ ㄗ˙" },
+                    { word: "身體", zh: "ㄕㄣ ㄊㄧˇ" },
+                    { word: "翻跟頭", zh: "ㄈㄢ ㄍㄣ ㄊㄡˊ" },
+                    { word: "倒立", zh: "ㄉㄠˋ ㄌㄧˋ", type: 'special' },
+                    { word: "肚皮", zh: "ㄉㄨˋ ㄆㄧˊ" }
+                ]
+            },
+            3: {
+                words: [
+                    { word: "喜歡", zh: "ㄒㄧˇ ㄏㄨㄢ" },
+                    { word: "整齊", zh: "ㄓㄥˇ ㄑㄧˊ" },
+                    { word: "特別", zh: "ㄊㄜˋ ㄅㄧㄝˊ" },
+                    { word: "圖書館", zh: "ㄊㄨˊ ㄕㄨ ㄍㄨㄢˇ" },
+                    { word: "運動", zh: "ㄩㄣˋ ㄉㄨㄥˋ" },
+                    { word: "發愁", zh: "ㄈㄚ ㄔㄡˊ" },
+                    { word: "嘆息", zh: "ㄊㄢˋ ㄒㄧˊ" },
+                    { word: "忌妒", zh: "ㄐㄧˋ ㄉㄨˋ" },
+                    { word: "口訣", zh: "ㄎㄡˇ ㄐㄩㄝˊ" },
+                    { word: "看似", zh: "ㄎㄢˋ ㄙˋ", type: 'special' },
+                    { word: "練習", zh: "ㄌㄧㄢˋ ㄒㄧˊ" },
+                    { word: "木已成舟", zh: "ㄇㄨˋ ㄧˇ ㄔㄥˊ ㄓㄡ" },
+                    { word: "洋洋灑灑", zh: "ㄧㄤˊ ㄧㄤˊ ㄙㄚˇ ㄙㄚˇ" },
+                    { word: "滿載而歸", zh: "ㄇㄢˇ ㄗㄞˋ ㄦˊ ㄍㄨㄟ", type: 'special' },
+                    { word: "當仁不讓", zh: "ㄉㄤ ㄖㄣˊ ㄅㄨˋ ㄖㄤˋ", type: 'special' },
+                    { word: "點名", zh: "ㄉㄧㄢˇ ㄇㄧㄥˊ" },
+                    { word: "歪打正著", zh: "ㄨㄞ ㄉㄚˇ ㄓㄥˋ ㄓㄠˊ", type: 'special' },
+                    { word: "窗戶", zh: "ㄔㄨㄤ ㄏㄨˋ" },
+                    { word: "霧裡看花", zh: "ㄨˋ ㄌㄧˇ ㄎㄢˋ ㄏㄨㄚ", type: 'special' },
+                    { word: "黑板", zh: "ㄏㄟ ㄅㄢˇ" },
+                    { word: "答案", zh: "ㄉㄚˊ ㄢˋ", type: 'special' },
+                    { word: "專心", zh: "ㄓㄨㄢ ㄒㄧㄣ" },
+                    { word: "收穫", zh: "ㄕㄡ ㄏㄨㄛˋ" },
+                    { word: "晃動", zh: "ㄏㄨㄤˋ ㄉㄨㄥˋ", type: 'special' },
+                    { word: "已經", zh: "ㄧˇ ㄐㄧㄥ" },
+                    { word: "手忙腳亂", zh: "ㄕㄡˇ ㄇㄤˊ ㄐㄧㄠˇ ㄌㄨㄢˋ" },
+                    { word: "雨傘", zh: "ㄩˇ ㄙㄢˇ" },
+                    { word: "喊叫", zh: "ㄏㄢˇ ㄐㄧㄠˋ" },
+                    { word: "文章", zh: "ㄨㄣˊ ㄓㄤ" },
+                    { word: "詞語", zh: "ㄘˊ ㄩˇ" },
+                    { word: "一馬當先", zh: "ㄧ ㄇㄚˇ ㄉㄤ ㄒㄧㄢ", type: 'special' },
+                    { word: "繞口令", zh: "ㄖㄠˋ ㄎㄡˇ ㄌㄧㄥˋ", type: 'special' },
+                    { word: "由於", zh: "ㄧㄡˊ ㄩˊ" },
+                    { word: "暴風雨", zh: "ㄅㄠˋ ㄈㄥ ㄩˇ" },
+                    { word: "迷失", zh: "ㄇㄧˊ ㄕ" },
+                    { word: "上岸", zh: "ㄕㄤˋ ㄢˋ" },
+                    { word: "老闆", zh: "ㄌㄠˇ ㄅㄢˇ" },
+                    { word: "飛機", zh: "ㄈㄟ ㄐㄧ" },
+                    { word: "用料", zh: "ㄩㄥˋ ㄌㄧㄠˋ" },
+                    { word: "實在", zh: "ㄕˊ ㄗㄞˋ" },
+                    { word: "葡萄", zh: "ㄆㄨˊ ㄊㄠˊ" },
+                    { word: "停留", zh: "ㄊㄧㄥˊ ㄌㄧㄡˊ" },
+                    { word: "參觀", zh: "ㄘㄢ ㄍㄨㄢ", type: 'special' },
+                    { word: "小丑魚", zh: "ㄒㄧㄠˇ ㄔㄡˇ ㄩˊ" },
+                    { word: "海葵", zh: "ㄏㄞˇ ㄎㄨㄟˊ" },
+                    { word: "擺動", zh: "ㄅㄞˇ ㄉㄨㄥˋ" },
+                    { word: "露出", zh: "ㄌㄡˋ ㄔㄨ", type: 'special' },
+                    { word: "不懷好意", zh: "ㄅㄨˋ ㄏㄨㄞˊ ㄏㄠˇ ㄧˋ" },
+                    { word: "居心不良", zh: "ㄐㄩ ㄒㄧㄣ ㄅㄨˋ ㄌㄧㄤˊ" },
+                    { word: "觸手", zh: "ㄔㄨˋ ㄕㄡˇ" },
+                    { word: "欺負", zh: "ㄑㄧ ㄈㄨˋ" },
+                    { word: "感動", zh: "ㄍㄢˇ ㄉㄨㄥˋ" },
+                    { word: "遇到", zh: "ㄩˋ ㄉㄠˋ" },
+                    { word: "危險", zh: "ㄨㄟˊ ㄒㄧㄢˇ" },
+                    { word: "好聲好氣", zh: "ㄏㄠˇ ㄕㄥ ㄏㄠˇ ㄑㄧˋ" },
+                    { word: "絲帶", zh: "ㄙ ㄉㄞˋ" },
+                    { word: "朝會", zh: "ㄓㄠ ㄏㄨㄟˋ", type: 'special' },
+                    { word: "努力", zh: "ㄋㄨˇ ㄌㄧˋ" },
+                    { word: "指導", zh: "ㄓˇ ㄉㄠˇ" },
+                    { word: "利用", zh: "ㄌㄧˋ ㄩㄥˋ" },
+                    { word: "整排", zh: "ㄓㄥˇ ㄆㄞˊ" },
+                    { word: "紙條", zh: "ㄓˇ ㄊㄧㄠˊ" },
+                    { word: "鬆了一口氣", zh: "ㄙㄨㄥ ㄌㄜ˙ ㄧ ㄎㄡˇ ㄑㄧˋ" },
+                    { word: "必定", zh: "ㄅㄧˋ ㄉㄧㄥˋ" },
+                    { word: "通通", zh: "ㄊㄨㄥ ㄊㄨㄥ" },
+                    { word: "操場", zh: "ㄘㄠ ㄔㄤˇ" },
+                    { word: "女生", zh: "ㄋㄩˇ ㄕㄥ" },
+                    { word: "非常", zh: "ㄈㄟ ㄔㄤˊ" },
+                    { word: "喵喵", zh: "ㄇㄧㄠ ㄇㄧㄠ" },
+                    { word: "關門", zh: "ㄍㄨㄢ ㄇㄣˊ" },
+                    { word: "洗澡", zh: "ㄒㄧˇ ㄗㄠˇ" },
+                    { word: "哪怕", zh: "ㄋㄚˇ ㄆㄚˋ" },
+                    { word: "回應", zh: "ㄏㄨㄟˊ ㄧㄥˋ", type: 'special' },
+                    { word: "平時", zh: "ㄆㄧㄥˊ ㄕˊ" },
+                    { word: "毛茸茸", zh: "ㄇㄠˊ ㄖㄨㄥˊ ㄖㄨㄥˊ" },
+                    { word: "肚子", zh: "ㄉㄨˋ ㄗ˙" },
+                    { word: "柔細", zh: "ㄖㄡˊ ㄒㄧˋ" },
+                    { word: "一副", zh: "ㄧ ㄈㄨˋ" },
+                    { word: "黏人", zh: "ㄋㄧㄢˊ ㄖㄣˊ" },
+                    { word: "膠水", zh: "ㄐㄧㄠ ㄕㄨㄟˇ" },
+                    { word: "七上八下", zh: "ㄑㄧ ㄕㄤˋ ㄅㄚ ㄒㄧㄚˋ" },
+                    { word: "七嘴八舌", zh: "ㄑㄧ ㄗㄨㄟˇ ㄅㄚ ㄕㄜˊ" },
+                    { word: "七手八腳", zh: "ㄑㄧ ㄕㄡˇ ㄅㄚ ㄐㄧㄠˇ" },
+                    { word: "四腳朝天", zh: "ㄙˋ ㄐㄧㄠˇ ㄔㄠˊ ㄊㄧㄢ", type: 'special' },
+                    { word: "傳統", zh: "ㄔㄨㄢˊ ㄊㄨㄥˇ" },
+                    { word: "商行", zh: "ㄕㄤ ㄏㄤˊ" },
+                    { word: "阿婆", zh: "ㄚ ㄆㄛˊ" },
+                    { word: "鐵蛋", zh: "ㄊㄧㄝˇ ㄉㄢˋ" },
+                    { word: "蒼老", zh: "ㄘㄤ ㄌㄠˇ" },
+                    { word: "山坡", zh: "ㄕㄢ ㄆㄛ" },
+                    { word: "回憶", zh: "ㄏㄨㄟˊ ㄧˋ" },
+                    { word: "夕陽", zh: "ㄒㄧˋ ㄧㄤˊ" },
+                    { word: "搖盪", zh: "ㄧㄠˊ ㄉㄤˋ" },
+                    { word: "教育", zh: "ㄐㄧㄠˋ ㄩˋ" },
+                    { word: "博物館", zh: "ㄅㄛˊ ㄨˋ ㄍㄨㄢˇ" },
+                    { word: "史料", zh: "ㄕˇ ㄌㄧㄠˋ" },
+                    { word: "模型", zh: "ㄇㄛˊ ㄒㄧㄥˊ" },
+                    { word: "荷蘭", zh: "ㄏㄜˊ ㄌㄢˊ" },
+                    { word: "鄭成功", zh: "ㄓㄥˋ ㄔㄥˊ ㄍㄨㄥ" },
+                    { word: "打敗", zh: "ㄉㄚˇ ㄅㄞˋ" },
+                    { word: "駐守", zh: "ㄓㄨˋ ㄕㄡˇ" },
+                    { word: "守護", zh: "ㄕㄡˇ ㄏㄨˋ" },
+                    { word: "勇敢", zh: "ㄩㄥˇ ㄍㄢˇ" },
+                    { word: "士兵", zh: "ㄕˋ ㄅㄧㄥ" },
+                    { word: "土地", zh: "ㄊㄨˇ ㄉㄧˋ" },
+                    { word: "附近", zh: "ㄈㄨˋ ㄐㄧㄣˋ" },
+                    { word: "瞭望臺", zh: "ㄌㄧㄠˋ ㄨㄤˋ ㄊㄞˊ" },
+                    { word: "屋頂", zh: "ㄨ ㄉㄧㄥˇ" },
+                    { word: "地標", zh: "ㄉㄧˋ ㄅㄧㄠ" },
+                    { word: "馬太鞍", zh: "ㄇㄚˇ ㄊㄞˋ ㄢ" },
+                    { word: "花蓮", zh: "ㄏㄨㄚ ㄌㄧㄢˊ" },
+                    { word: "溼地", zh: "ㄕ ㄉㄧˋ" },
+                    { word: "阿美族", zh: "ㄚ ㄇㄟˇ ㄗㄨˊ" },
+                    { word: "特別", zh: "ㄊㄜˋ ㄅㄧㄝˊ" },
+                    { word: "捕魚", zh: "ㄅㄨˇ ㄩˊ" },
+                    { word: "方式", zh: "ㄈㄤ ㄕˋ" },
+                    { word: "打造", zh: "ㄉㄚˇ ㄗㄠˋ" },
+                    { word: "竹子", zh: "ㄓㄨˊ ㄗ˙" },
+                    { word: "植物", zh: "ㄓˊ ㄨˋ" },
+                    { word: "釣魚", zh: "ㄉㄧㄠˋ ㄩˊ" },
+                    { word: "智慧", zh: "ㄓˋ ㄏㄨㄟˋ" },
+                    { word: "生態", zh: "ㄕㄥ ㄊㄞˋ" },
+                    { word: "狐狸", zh: "ㄏㄨˊ ㄌㄧˊ" },
+                    { word: "兄弟", zh: "ㄒㄩㄥ ㄉㄧˋ" },
+                    { word: "秘密", zh: "ㄇㄧˋ ㄇㄧˋ" },
+                    { word: "放棄", zh: "ㄈㄤˋ ㄑㄧˋ" },
+                    { word: "烏鴉", zh: "ㄨ ㄧㄚ" },
+                    { word: "妙計", zh: "ㄇㄧㄠˋ ㄐㄧˋ" },
+                    { word: "強壯", zh: "ㄑㄧㄤˊ ㄓㄨㄤˋ" },
+                    { word: "狐假虎威", zh: "ㄏㄨˊ ㄐㄧㄚˇ ㄏㄨˇ ㄨㄟ" },
+                    { word: "眉開眼笑", zh: "ㄇㄟˊ ㄎㄞ ㄧㄢˇ ㄒㄧㄠˋ" },
+                    { word: "垂頭喪氣", zh: "ㄔㄨㄟˊ ㄊㄡˊ ㄙㄤˋ ㄑㄧˋ" },
+                    { word: "萬里無雲", zh: "ㄨㄢˋ ㄌㄧˇ ㄨˊ ㄩㄣˊ" },
+                    { word: "左思右想", zh: "ㄗㄨㄛˇ ㄙ ㄧㄡˋ ㄒㄧㄤˇ" },
+                    { word: "恍然大悟", zh: "ㄏㄨㄤˇ ㄖㄢˊ ㄉㄚˋ ㄨˋ" },
+                    { word: "愉悅", zh: "ㄩˊ ㄩㄝˋ" },
+                    { word: "拜訪", zh: "ㄅㄞˋ ㄈㄤˇ" },
+                    { word: "免得", zh: "ㄇㄧㄢˇ ㄉㄜ˙" },
+                    { word: "離開", zh: "ㄌㄧˊ ㄎㄞ" },
+                    { word: "顯得", zh: "ㄒㄧㄢˇ ㄉㄜ˙" },
+                    { word: "漫長", zh: "ㄇㄢˋ ㄔㄤˊ" },
+                    { word: "乾枯", zh: "ㄍㄢ ㄎㄨ" },
+                    { word: "拆除", zh: "ㄔㄞ ㄔㄨˊ" },
+                    { word: "盛開", zh: "ㄕㄥˋ ㄎㄞ" },
+                    { word: "自由自在", zh: "ㄗˋ ㄧㄡˊ ㄗˋ ㄗㄞˋ" },
+                    { word: "百花盛開", zh: "ㄅㄞˇ ㄏㄨㄚ ㄕㄥˋ ㄎㄞ" },
+                    { word: "鳥語花香", zh: "ㄋㄧㄠˇ ㄩˇ ㄏㄨㄚ ㄒㄧㄤ" },
+                    { word: "故障", zh: "ㄍㄨˋ ㄓㄤˋ" },
+                    { word: "沙漠", zh: "ㄕㄚ ㄇㄛˋ" },
+                    { word: "綿羊", zh: "ㄇㄧㄢˊ ㄧㄤˊ" },
+                    { word: "中央", zh: "ㄓㄨㄥ ㄧㄤ" },
+                    { word: "男孩", zh: "ㄋㄢˊ ㄏㄞˊ" },
+                    { word: "重複", zh: "ㄔㄨㄥˊ ㄈㄨˋ", type: 'special' },
+                    { word: "疑問", zh: "ㄧˊ ㄨㄣˋ" },
+                    { word: "打算", zh: "ㄉㄚˇ ㄙㄨㄢˋ" },
+                    { word: "帽子", zh: "ㄇㄠˋ ㄗ˙" },
+                    { word: "後退", zh: "ㄏㄡˋ ㄊㄨㄟˋ" },
+                    { word: "蟒蛇", zh: "ㄇㄤˇ ㄕㄜˊ" },
+                    { word: "驚訝", zh: "ㄐㄧㄥ ㄧㄚˋ" },
+                    { word: "不以為然", zh: "ㄅㄨˋ ㄧˇ ㄨㄟˊ ㄖㄢˊ" }
+                ]
+            },
+            4: {
+                words: [
+                    { word: "欣賞", zh: "ㄒㄧㄣ ㄕㄤˇ" },
+                    { word: "即使", zh: "ㄐㄧˊ ㄕˇ" },
+                    { word: "觀察", zh: "ㄍㄨㄢ ㄔㄚˊ" },
+                    { word: "努力", zh: "ㄋㄨˇ ㄌㄧˋ" },
+                    { word: "電腦", zh: "ㄉㄧㄢˋ ㄋㄠˇ" },
+                    { word: "多姿多采", zh: "ㄉㄨㄛ ㄗ ㄉㄨㄛ ㄘㄞˇ" },
+                    { word: "洗耳恭聽", zh: "ㄒㄧˇ ㄦˇ ㄍㄨㄥ ㄊㄧㄥ" },
+                    { word: "躍躍欲試", zh: "ㄩㄝˋ ㄩㄝˋ ㄩˋ ㄕˋ" },
+                    { word: "游泳", zh: "ㄧㄡˊ ㄩㄥˇ" },
+                    { word: "一般", zh: "ㄧ ㄅㄢ" },
+                    { word: "滑行", zh: "ㄏㄨㄚˊ ㄒㄧㄥˊ", type: 'special' },
+                    { word: "遨遊", zh: "ㄠˊ ㄧㄡˊ" },
+                    { word: "緩緩", zh: "ㄏㄨㄢˇ ㄏㄨㄢˇ" },
+                    { word: "陀螺", zh: "ㄊㄨㄛˊ ㄌㄨㄛˊ" },
+                    { word: "轉身", zh: "ㄓㄨㄢˇ ㄕㄣ", type: 'special' },
+                    { word: "跳躍", zh: "ㄊㄧㄠˋ ㄩㄝˋ" },
+                    { word: "煩惱", zh: "ㄈㄢˊ ㄋㄠˇ" },
+                    { word: "驚慌失措", zh: "ㄐㄧㄥ ㄏㄨㄤ ㄕ ㄘㄨㄛˋ" },
+                    { word: "依依不捨", zh: "ㄧ ㄧ ㄅㄨˋ ㄕㄜˇ" },
+                    { word: "赴湯蹈火", zh: "ㄈㄨˋ ㄊㄤ ㄉㄠˋ ㄏㄨㄛˇ" },
+                    { word: "拋磚引玉", zh: "ㄆㄠ ㄓㄨㄢ ㄧㄣˇ ㄩˋ" },
+                    { word: "招手", zh: "ㄓㄠ ㄕㄡˇ" },
+                    { word: "食糧", zh: "ㄕˊ ㄌㄧㄤˊ" },
+                    { word: "姐姐", zh: "ㄐㄧㄝˇ ㄐㄧㄝ˙" },
+                    { word: "爭吵", zh: "ㄓㄥ ㄔㄠˇ" },
+                    { word: "警察", zh: "ㄐㄧㄥˇ ㄔㄚˊ" },
+                    { word: "小偷", zh: "ㄒㄧㄠˇ ㄊㄡ" },
+                    { word: "跳繩", zh: "ㄊㄧㄠˋ ㄕㄥˊ" },
+                    { word: "結束", zh: "ㄐㄧㄝˊ ㄕㄨˋ", type: 'special' },
+                    { word: "暫停", zh: "ㄓㄢˋ ㄊㄧㄥˊ" },
+                    { word: "幸福", zh: "ㄒㄧㄥˋ ㄈㄨˊ" },
+                    { word: "不約而同", zh: "ㄅㄨˋ ㄩㄝ ㄦˊ ㄊㄨㄥˊ" },
+                    { word: "一掃而空", zh: "ㄧ ㄙㄠˇ ㄦˊ ㄎㄨㄥ", type: 'special' },
+                    { word: "遙不可及", zh: "ㄧㄠˊ ㄅㄨˋ ㄎㄜˇ ㄐㄧˊ" },
+                    { word: "熟能生巧", zh: "ㄕㄡˊ ㄋㄥˊ ㄕㄥ ㄑㄧㄠˇ", type: 'special' },
+                    { word: "舉手投足", zh: "ㄐㄩˇ ㄕㄡˇ ㄊㄡˊ ㄗㄨˊ" },
+                    { word: "此起彼落", zh: "ㄘˇ ㄑㄧˇ ㄅㄧˇ ㄌㄨㄛˋ" },
+                    { word: "分秒必爭", zh: "ㄈㄣ ㄇㄧㄠˇ ㄅㄧˋ ㄓㄥ", type: 'special' },
+                    { word: "憂心忡忡", zh: "ㄧㄡ ㄒㄧㄣ ㄔㄨㄥ ㄔㄨㄥ" },
+                    { word: "似曾相識", zh: "ㄙˋ ㄘㄥˊ ㄒㄧㄤ ㄕˋ", type: 'special' },
+                    { word: "孤注一擲", zh: "ㄍㄨ ㄓㄨˋ ㄧ ㄓˊ" },
+                    { word: "無與倫比", zh: "ㄨˊ ㄩˇ ㄌㄨㄣˊ ㄅㄧˇ" },
+                    { word: "耳熟能詳", zh: "ㄦˇ ㄕㄡˊ ㄋㄥˊ ㄒㄧㄤˊ", type: 'special' },
+                    { word: "邀約", zh: "ㄧㄠ ㄩㄝ" },
+                    { word: "反彈", zh: "ㄈㄢˇ ㄊㄢˊ", type: 'special' },
+                    { word: "不曾", zh: "ㄅㄨˋ ㄘㄥˊ", type: 'special' },
+                    { word: "指揮", zh: "ㄓˇ ㄏㄨㄟ" },
+                    { word: "喧鬧", zh: "ㄒㄩㄢ ㄋㄠˋ" },
+                    { word: "優美", zh: "ㄧㄡ ㄇㄟˇ" },
+                    { word: "弧線", zh: "ㄏㄨˊ ㄒㄧㄢˋ" },
+                    { word: "有朝一日", zh: "ㄧㄡˇ ㄓㄠ ㄧ ㄖˋ", type: 'special' },
+                    { word: "風雲人物", zh: "ㄈㄥ ㄩㄣˊ ㄖㄣˊ ㄨˋ" },
+                    { word: "平分秋色", zh: "ㄆㄧㄥˊ ㄈㄣ ㄑㄧㄡ ㄙㄜˋ", type: 'special' },
+                    { word: "陶冶性情", zh: "ㄊㄠˊ ㄧㄝˇ ㄒㄧㄥˋ ㄑㄧㄥˊ" },
+                    { word: "翻山越嶺", zh: "ㄈㄢ ㄕㄢ ㄩㄝˋ ㄌㄧㄥˇ" },
+                    { word: "耳提面命", zh: "ㄦˇ ㄊㄧˊ ㄇㄧㄢˋ ㄇㄧㄥˋ" },
+                    { word: "良藥苦口", zh: "ㄌㄧㄤˊ ㄧㄠˋ ㄎㄨˇ ㄎㄡˇ" },
+                    { word: "馬偕", zh: "ㄇㄚˇ ㄐㄧㄝ", type: 'special' },
+                    { word: "醫院", zh: "ㄧ ㄩㄢˋ" },
+                    { word: "生命", zh: "ㄕㄥ ㄇㄧㄥˋ" },
+                    { word: "奉獻", zh: "ㄈㄥˋ ㄒㄧㄢˋ" },
+                    { word: "醫療", zh: "ㄧ ㄌㄧㄠˊ" },
+                    { word: "衛生", zh: "ㄨㄟˋ ㄕㄥ" },
+                    { word: "藥品", zh: "ㄧㄠˋ ㄆㄧㄣˇ" },
+                    { word: "治病", zh: "ㄓˋ ㄅㄧㄥˋ" },
+                    { word: "捐錢", zh: "ㄐㄩㄢ ㄑㄧㄢˊ" },
+                    { word: "食宿", zh: "ㄕˊ ㄙㄨˋ", type: 'special' },
+                    { word: "學堂", zh: "ㄒㄩㄝˊ ㄊㄤˊ" },
+                    { word: "濃濃", zh: "ㄋㄨㄥˊ ㄋㄨㄥˊ" },
+                    { word: "竭盡心力", zh: "ㄐㄧㄝˊ ㄐㄧㄣˋ ㄒㄧㄣ ㄌㄧˋ" },
+                    { word: "年輕有為", zh: "ㄋㄧㄢˊ ㄑㄧㄥ ㄧㄡˇ ㄨㄟˊ", type: 'special' },
+                    { word: "藥到病除", zh: "ㄧㄠˋ ㄉㄠˋ ㄅㄧㄥˋ ㄔㄨˊ" },
+                    { word: "十分落後", zh: "ㄕˊ ㄈㄣ ㄌㄨㄛˋ ㄏㄡˋ", type: 'special' },
+                    { word: "無私奉獻", zh: "ㄨˊ ㄙ ㄈㄥˋ ㄒㄧㄢˋ" },
+                    { word: "披星戴月", zh: "ㄆㄧ ㄒㄧㄥ ㄉㄞˋ ㄩㄝˋ" },
+                    { word: "豈有此理", zh: "ㄑㄧˇ ㄧㄡˇ ㄘˇ ㄌㄧˇ" },
+                    { word: "事半功倍", zh: "ㄕˋ ㄅㄢˋ ㄍㄨㄥ ㄅㄟˋ" },
+                    { word: "懸崖勒馬", zh: "ㄒㄩㄢˊ ㄧㄞˊ ㄌㄜˋ ㄇㄚˇ", type: 'special' },
+                    { word: "一視同仁", zh: "ㄧ ㄕˋ ㄊㄨㄥˊ ㄖㄣˊ" },
+                    { word: "五彩繽紛", zh: "ㄨˇ ㄘㄞˇ ㄅㄧㄣ ㄈㄣ" },
+                    { word: "學業", zh: "ㄒㄩㄝˊ ㄧㄝˋ" },
+                    { word: "勵志", zh: "ㄌㄧˋ ㄓˋ" },
+                    { word: "海倫凱勒", zh: "ㄏㄞˇ ㄌㄨㄣˊ ㄎㄞˇ ㄌㄜˋ" },
+                    { word: "寧靜", zh: "ㄋㄧㄥˊ ㄐㄧㄥˋ", type: 'special' },
+                    { word: "視力", zh: "ㄕˋ ㄌㄧˋ" },
+                    { word: "注意", zh: "ㄓㄨˋ ㄧˋ" },
+                    { word: "單憑", zh: "ㄉㄢ ㄆㄧㄥˊ" },
+                    { word: "蓓蕾", zh: "ㄅㄟˋ ㄌㄟˇ" },
+                    { word: "任何", zh: "ㄖㄣˋ ㄏㄜˊ" },
+                    { word: "地毯", zh: "ㄉㄧˋ ㄊㄢˇ" },
+                    { word: "舒適", zh: "ㄕㄨ ㄕˋ" },
+                    { word: "盡力", zh: "ㄐㄧㄣˋ ㄌㄧˋ" },
+                    { word: "明眸皓齒", zh: "ㄇㄧㄥˊ ㄇㄡˊ ㄏㄠˋ ㄔˇ" },
+                    { word: "郎才女貌", zh: "ㄌㄤˊ ㄘㄞˊ ㄋㄩˇ ㄇㄠˋ" },
+                    { word: "豁然開朗", zh: "ㄏㄨㄛˋ ㄖㄢˊ ㄎㄞ ㄌㄤˇ", type: 'special' },
+                    { word: "不同凡響", zh: "ㄅㄨˋ ㄊㄨㄥˊ ㄈㄢˊ ㄒㄧㄤˇ" },
+                    { word: "珠穆朗瑪峰", zh: "ㄓㄨ ㄇㄨˋ ㄌㄤˇ ㄇㄚˇ ㄈㄥ" },
+                    { word: "母親", zh: "ㄇㄨˇ ㄑㄧㄣ" },
+                    { word: "冷酷", zh: "ㄌㄥˇ ㄎㄨˋ" },
+                    { word: "磨練", zh: "ㄇㄛˊ ㄌㄧㄢˋ", type: 'special' },
+                    { word: "攀登", zh: "ㄆㄢ ㄉㄥ" },
+                    { word: "訓練", zh: "ㄒㄩㄣˋ ㄌㄧㄢˋ" },
+                    { word: "谷底", zh: "ㄍㄨˇ ㄉㄧˇ" },
+                    { word: "千變萬化", zh: "ㄑㄧㄢ ㄅㄧㄢˋ ㄨㄢˋ ㄏㄨㄚˋ" },
+                    { word: "不知不覺", zh: "ㄅㄨˋ ㄓ ㄅㄨˋ ㄐㄩㄝˊ", type: 'special' },
+                    { word: "不知所措", zh: "ㄅㄨˋ ㄓ ㄙㄨㄛˇ ㄘㄨㄛˋ" },
+                    // 19. 多才多藝，加油添醋...
+                    { word: "多才多藝", zh: "ㄉㄨㄛ ㄘㄞˊ ㄉㄨㄛ ㄧˋ" },
+                    { word: "加油添醋", zh: "ㄐㄧㄚ ㄧㄡˊ ㄊㄧㄢ ㄘㄨˋ" },
+                    { word: "驚慌失措", zh: "ㄐㄧㄥ ㄏㄨㄤ ㄕ ㄘㄨㄛˋ" },
+                    { word: "嘰哩咕嚕", zh: "ㄐㄧ ㄌㄧ ㄍㄨ ㄌㄨ" },
+                    { word: "妄自菲薄", zh: "ㄨㄤˋ ㄗˋ ㄈㄟˇ ㄅㄛˊ", type: 'special' },
+                    { word: "沾沾自喜", zh: "ㄓㄢ ㄓㄢ ㄗˋ ㄒㄧˇ" },
+                    { word: "咖哩", zh: "ㄎㄚ ㄌㄧˇ", type: 'special' },
+                    { word: "印度", zh: "ㄧㄣˋ ㄉㄨˋ" },
+                    { word: "甩餅", zh: "ㄕㄨㄞˇ ㄅㄧㄥˇ" },
+                    { word: "食材", zh: "ㄕˊ ㄘㄞˊ" },
+                    { word: "醬料", zh: "ㄐㄧㄤˋ ㄌㄧㄠˋ" },
+                    { word: "義大利", zh: "ㄧˋ ㄉㄚˋ ㄌㄧˋ" },
+                    { word: "麵條", zh: "ㄇㄧㄢˋ ㄊㄧㄠˊ" },
+                    { word: "濃郁", zh: "ㄋㄨㄥˊ ㄩˋ" },
+                    { word: "壽司", zh: "ㄕㄡˋ ㄙ" },
+                    { word: "未知", zh: "ㄨㄟˋ ㄓ" },
+                    { word: "各式各樣", zh: "ㄍㄜˋ ㄕˋ ㄍㄜˋ ㄧㄤˋ" },
+                    { word: "大開眼界", zh: "ㄉㄚˋ ㄎㄞ ㄧㄢˇ ㄐㄧㄝˋ" },
+                    { word: "念念不忘", zh: "ㄋㄧㄢˋ ㄋㄧㄢˋ ㄅㄨˋ ㄨㄤˋ" },
+
+                    // 20. 高樓大廈，百花齊放...
+                    { word: "高樓大廈", zh: "ㄍㄠ ㄌㄡˊ ㄉㄚˋ ㄕㄚˋ", type: 'special' },
+                    { word: "百花齊放", zh: "ㄅㄞˇ ㄏㄨㄚ ㄑㄧˊ ㄈㄤˋ" },
+                    { word: "並駕齊驅", zh: "ㄅㄧㄥˋ ㄐㄧㄚˋ ㄑㄧˊ ㄑㄩ" },
+                    { word: "取而代之", zh: "ㄑㄩˇ ㄦˊ ㄉㄞˋ ㄓ" },
+                    { word: "嚎啕大哭", zh: "ㄏㄠˊ ㄊㄠˊ ㄉㄚˋ ㄎㄨ" },
+                    { word: "痛哭失聲", zh: "ㄊㄨㄥˋ ㄎㄨ ㄕ ㄕㄥ" },
+                    { word: "目不轉睛", zh: "ㄇㄨˋ ㄅㄨˋ ㄓㄨㄢˇ ㄐㄧㄥ", type: 'special' },
+                    { word: "畫龍點睛", zh: "ㄏㄨㄚˋ ㄌㄨㄥˊ ㄉㄧㄢˇ ㄐㄧㄥ" },
+                    { word: "同舟共濟", zh: "ㄊㄨㄥˊ ㄓㄡ ㄍㄨㄥˋ ㄐㄧˋ", type: 'special' },
+                    { word: "人才濟濟", zh: "ㄖㄣˊ ㄘㄞˊ ㄐㄧˇ ㄐㄧˇ", type: 'special' },
+                    { word: "居高臨下", zh: "ㄐㄩ ㄍㄠ ㄌㄧㄣˊ ㄒㄧㄚˋ" },
+                    { word: "大樓", zh: "ㄉㄚˋ ㄌㄡˊ" },
+                    { word: "長頸鹿", zh: "ㄔㄤˊ ㄐㄧㄥˇ ㄌㄨˋ" },
+                    { word: "代表", zh: "ㄉㄞˋ ㄅㄧㄠˇ" },
+                    { word: "經濟", zh: "ㄐㄧㄥ ㄐㄧˋ" },
+                    { word: "阻尼器", zh: "ㄗㄨˇ ㄋㄧˊ ㄑㄧˋ" },
+                    { word: "地震", zh: "ㄉㄧˋ ㄓㄣˋ" },
+                    { word: "東京", zh: "ㄉㄨㄥ ㄐㄧㄥ" },
+                    { word: "晴空塔", zh: "ㄑㄧㄥˊ ㄎㄨㄥ ㄊㄚˇ" },
+                    { word: "通訊", zh: "ㄊㄨㄥ ㄒㄩㄣˋ" },
+                    { word: "吉隆坡", zh: "ㄐㄧˊ ㄌㄨㄥˊ ㄆㄛ" },
+                    { word: "連通橋", zh: "ㄌㄧㄢˊ ㄊㄨㄥ ㄑㄧㄠˊ" },
+                    { word: "四面八方", zh: "ㄙˋ ㄇㄧㄢˋ ㄅㄚ ㄈㄤ" },
+
+                    // 21. 拂袖而去，人聲鼎沸...
+                    { word: "拂袖而去", zh: "ㄈㄨˊ ㄒㄧㄡˋ ㄦˊ ㄑㄩˋ" },
+                    { word: "人聲鼎沸", zh: "ㄖㄣˊ ㄕㄥ ㄉㄧㄥˇ ㄈㄟˋ" },
+                    { word: "塵埃落定", zh: "ㄔㄣˊ ㄞ ㄌㄨㄛˋ ㄉㄧㄥˋ" },
+                    { word: "唉聲嘆氣", zh: "ㄞ ㄕㄥ ㄊㄢˋ ㄑㄧˋ", type: 'special' },
+                    { word: "挨家挨戶", zh: "ㄞ ㄐㄧㄚ ㄞ ㄏㄨˋ", type: 'special' },
+                    { word: "否極泰來", zh: "ㄆㄧˇ ㄐㄧˊ ㄊㄞˋ ㄌㄞˊ", type: 'special' },
+                    { word: "朝秦暮楚", zh: "ㄓㄠ ㄑㄧㄣˊ ㄇㄨˋ ㄔㄨˇ", type: 'special' },
+                    { word: "門可羅雀", zh: "ㄇㄣˊ ㄎㄜˇ ㄌㄨㄛˊ ㄑㄩㄝˋ", type: 'special' },
+                    { word: "勢均力敵", zh: "ㄕˋ ㄐㄩㄣ ㄌㄧˋ ㄉㄧˊ" },
+                    { word: "泰國", zh: "ㄊㄞˋ ㄍㄨㄛˊ" },
+                    { word: "華麗", zh: "ㄏㄨㄚˊ ㄌㄧˋ", type: 'special' },
+                    { word: "和尚", zh: "ㄏㄜˊ ㄕㄤˋ", type: 'special' },
+                    { word: "逛逛", zh: "ㄍㄨㄤˋ ㄍㄨㄤˋ" },
+                    { word: "埃及", zh: "ㄞ ㄐㄧˊ" },
+                    { word: "尼羅河", zh: "ㄋㄧˊ ㄌㄨㄛˊ ㄏㄜˊ" },
+                    { word: "地勢", zh: "ㄉㄧˋ ㄕˋ" },
+                    { word: "低窪", zh: "ㄉㄧ ㄨㄚ" },
+                    { word: "築堤", zh: "ㄓㄨˊ ㄊㄧˊ", type: 'special' },
+                    { word: "防潮", zh: "ㄈㄤˊ ㄔㄠˊ" },
+                    { word: "鬱金香", zh: "ㄩˋ ㄐㄧㄣ ㄒㄧㄤ" },
+                    { word: "划船", zh: "ㄏㄨㄚˊ ㄔㄨㄢˊ", type: 'special' },
+
+                    // 22. 伶牙俐齒，榮華富貴...
+                    { word: "伶牙俐齒", zh: "ㄌㄧㄥˊ ㄧㄚˊ ㄌㄧˋ ㄔˇ" },
+                    { word: "榮華富貴", zh: "ㄖㄨㄥˊ ㄏㄨㄚˊ ㄈㄨˋ ㄍㄨㄟˋ" },
+                    { word: "晶瑩剔透", zh: "ㄐㄧㄥ ㄧㄥˊ ㄊㄧ ㄊㄡˋ" },
+                    { word: "咬牙切齒", zh: "ㄧㄠˇ ㄧㄚˊ ㄑㄧㄝˋ ㄔˇ", type: 'special' },
+                    { word: "掩耳盜鈴", zh: "ㄧㄢˇ ㄦˇ ㄉㄠˋ ㄌㄧㄥˊ" },
+                    { word: "奇幻", zh: "ㄑㄧˊ ㄏㄨㄢˋ" },
+                    { word: "旋律", zh: "ㄒㄩㄢˊ ㄌㄩˋ", type: 'special' },
+                    { word: "體驗", zh: "ㄊㄧˇ ㄧㄢˋ" },
+                    { word: "瞬間", zh: "ㄕㄨㄣˋ ㄐㄧㄢ" },
+                    { word: "芝麻", zh: "ㄓ ㄇㄚˊ" },
+                    { word: "大盜", zh: "ㄉㄚˋ ㄉㄠˋ" },
+                    { word: "邁開", zh: "ㄇㄞˋ ㄎㄞ" },
+                    { word: "臉龐", zh: "ㄌㄧㄢˇ ㄆㄤˊ" },
+
+                    // 23. 揮汗如雨，迫不及待...
+                    { word: "揮汗如雨", zh: "ㄏㄨㄟ ㄏㄢˋ ㄖㄨˊ ㄩˇ" },
+                    { word: "迫不及待", zh: "ㄆㄛˋ ㄅㄨˋ ㄐㄧˊ ㄉㄞˋ" },
+                    { word: "迫不得已", zh: "ㄆㄛˋ ㄅㄨˋ ㄉㄜˊ ㄧˇ" },
+                    { word: "深思熟慮", zh: "ㄕㄣ ㄙ ㄕㄡˊ ㄌㄩˋ", type: 'special' },
+                    { word: "姍姍來遲", zh: "ㄕㄢ ㄕㄢ ㄌㄞˊ ㄔˊ" },
+                    { word: "背心", zh: "ㄅㄟˋ ㄒㄧㄣ", type: 'special' },
+                    { word: "懷錶", zh: "ㄏㄨㄞˊ ㄅㄧㄠˇ" },
+                    { word: "上鎖", zh: "ㄕㄤˋ ㄙㄨㄛˇ" },
+                    { word: "鑰匙", zh: "ㄧㄠˋ ㄕ˙", type: 'special' },
+                    { word: "果汁", zh: "ㄍㄨㄛˇ ㄓ" },
+                    { word: "標示", zh: "ㄅㄧㄠ ㄕˋ" },
+                    { word: "口袋", zh: "ㄎㄡˇ ㄉㄞˋ" },
+                    { word: "盒子", zh: "ㄏㄜˊ ㄗ˙" },
+                    { word: "扇子", zh: "ㄕㄢˋ ㄗ˙", type: 'special' },
+                    { word: "遲到", zh: "ㄔˊ ㄉㄠˋ" },
+                    { word: "從容不迫", zh: "ㄘㄨㄥˊ ㄖㄨㄥˊ ㄅㄨˋ ㄆㄛˋ" },
+                    { word: "熱情如火", zh: "ㄖㄜˋ ㄑㄧㄥˊ ㄖㄨˊ ㄏㄨㄛˇ" },
+
+                    // 24. 情有獨鍾，嘖嘖稱奇...
+                    { word: "情有獨鍾", zh: "ㄑㄧㄥˊ ㄧㄡˇ ㄉㄨˊ ㄓㄨㄥ" },
+                    { word: "嘖嘖稱奇", zh: "ㄗㄜˊ ㄗㄜˊ ㄔㄥ ㄑㄧˊ", type: 'special' },
+                    { word: "嘖嘖稱好", zh: "ㄗㄜˊ ㄗㄜˊ ㄔㄥ ㄏㄠˇ" },
+                    { word: "手舞足蹈", zh: "ㄕㄡˇ ㄨˇ ㄗㄨˊ ㄉㄠˋ" },
+                    { word: "滔滔不絕", zh: "ㄊㄠ ㄊㄠ ㄅㄨˋ ㄐㄩㄝˊ" },
+                    { word: "蹦蹦跳跳", zh: "ㄅㄥˋ ㄅㄥˋ ㄊㄧㄠˋ ㄊㄧㄠˋ" },
+                    { word: "活蹦亂跳", zh: "ㄏㄨㄛˊ ㄅㄥˋ ㄌㄨㄢˋ ㄊㄧㄠˋ" },
+                    { word: "天崩地裂", zh: "ㄊㄧㄢ ㄅㄥ ㄉㄧˋ ㄌㄧㄝˋ" },
+                    { word: "洗心革面", zh: "ㄒㄧˇ ㄒㄧㄣ ㄍㄜˊ ㄇㄧㄢˋ" },
+                    { word: "事半功倍", zh: "ㄕˋ ㄅㄢˋ ㄍㄨㄥ ㄅㄟˋ" },
+                    { word: "妻子", zh: "ㄑㄧ ㄗˇ" },
+                    { word: "耐心", zh: "ㄋㄞˋ ㄒㄧㄣ" },
+                    { word: "皮革", zh: "ㄆㄧˊ ㄍㄜˊ" },
+                    { word: "雙倍", zh: "ㄕㄨㄤ ㄅㄟˋ" },
+                    { word: "謎團", zh: "ㄇㄧˊ ㄊㄨㄢˊ" },
+                    { word: "鐘聲", zh: "ㄓㄨㄥ ㄕㄥ" },
+                    { word: "精靈", zh: "ㄐㄧㄥ ㄌㄧㄥˊ" },
+                    { word: "鐵鎚", zh: "ㄊㄧㄝˇ ㄔㄨㄟˊ" },
+                    { word: "內心", zh: "ㄋㄟˋ ㄒㄧㄣ" },
+                    { word: "不足為奇", zh: "ㄅㄨˋ ㄗㄨˊ ㄨㄟˊ ㄑㄧˊ", type: 'special' },
+                    { word: "悶悶不樂", zh: "ㄇㄣˋ ㄇㄣˋ ㄅㄨˋ ㄌㄜˋ", type: 'special' }
+                ]
+            },
+            5: {
+                words: [
+                    { word: "環境", zh: "ㄏㄨㄢˊ ㄐㄧㄥˋ" },
+                    { word: "負責", zh: "ㄈㄨˋ ㄗㄜˊ" },
+                    { word: "雖然", zh: "ㄙㄨㄟ ㄖㄢˊ" },
+                    { word: "經驗", zh: "ㄐㄧㄥ ㄧㄢˋ" },
+                    { word: "溝通", zh: "ㄍㄡ ㄊㄨㄥ" },
+                    // 25. 蚊帳，瘧疾...
+                    { word: "蚊帳", zh: "ㄨㄣˊ ㄓㄤˋ" },
+                    { word: "瘧疾", zh: "ㄋㄩㄝˋ ㄐㄧˊ", type: 'special' },
+                    { word: "非洲", zh: "ㄈㄟ ㄓㄡ" },
+                    { word: "募集", zh: "ㄇㄨˋ ㄐㄧˊ" },
+                    { word: "捐贈", zh: "ㄐㄩㄢ ㄗㄥˋ" },
+                    { word: "獎狀", zh: "ㄐㄧㄤˇ ㄓㄨㄤˋ" },
+                    { word: "收藏", zh: "ㄕㄡ ㄘㄤˊ", type: 'special' },
+                    { word: "雜誌", zh: "ㄗㄚˊ ㄓˋ" },
+                    { word: "基金會", zh: "ㄐㄧ ㄐㄧㄣ ㄏㄨㄟˋ" },
+                    { word: "全力以赴", zh: "ㄑㄩㄢˊ ㄌㄧˋ ㄧˇ ㄈㄨˋ" },
+
+                    // 26. 德國，似乎...
+                    { word: "德國", zh: "ㄉㄜˊ ㄍㄨㄛˊ" },
+                    { word: "似乎", zh: "ㄙˋ ㄏㄨ", type: 'special' },
+                    { word: "血液", zh: "ㄒㄧㄝˇ ㄧㄝˋ", type: 'special' },
+                    { word: "拍攝", zh: "ㄆㄞ ㄕㄜˋ" },
+                    { word: "颱風", zh: "ㄊㄞˊ ㄈㄥ" },
+                    { word: "記錄", zh: "ㄐㄧˋ ㄌㄨˋ" },
+                    { word: "哀愁", zh: "ㄞ ㄔㄡˊ" },
+                    { word: "山巒", zh: "ㄕㄢ ㄌㄨㄢˊ" },
+                    { word: "縱谷", zh: "ㄗㄨㄥ ㄍㄨˇ" },
+                    { word: "臍帶", zh: "ㄑㄧˊ ㄉㄞˋ" },
+                    { word: "天災人禍", zh: "ㄊㄧㄢ ㄗㄞ ㄖㄣˊ ㄏㄨㄛˋ" },
+                    { word: "殘破", zh: "ㄘㄢˊ ㄆㄛˋ" },
+                    { word: "檳榔", zh: "ㄅㄧㄣ ㄌㄤˊ" },
+                    { word: "降低", zh: "ㄐㄧㄤˋ ㄉㄧ", type: 'special' },
+                    { word: "汙水", zh: "ㄨ ㄕㄨㄟˇ" },
+                    { word: "不斷", zh: "ㄅㄨˊ ㄉㄨㄢˋ" },
+                    { word: "林立", zh: "ㄌㄧㄣˊ ㄌㄧˋ" },
+
+                    // 27. 陡峭，強勁...
+                    { word: "陡峭", zh: "ㄉㄡˇ ㄑㄧㄠˋ" },
+                    { word: "強勁", zh: "ㄑㄧㄤˊ ㄐㄧㄥˋ", type: 'special' },
+                    { word: "高聳", zh: "ㄍㄠ ㄙㄨㄥˇ" },
+                    { word: "充飢", zh: "ㄔㄨㄥ ㄐㄧ" },
+                    { word: "隱形", zh: "ㄧㄣˇ ㄒㄧㄥˊ" },
+                    { word: "尖銳", zh: "ㄐㄧㄢ ㄖㄨㄟˋ" },
+                    { word: "冷箭", zh: "ㄌㄥˇ ㄐㄧㄢˋ" },
+                    { word: "堅韌", zh: "ㄐㄧㄢ ㄖㄣˋ" },
+                    { word: "虯鬚", zh: "ㄑㄧㄡˊ ㄒㄩ" },
+                    { word: "繁茂", zh: "ㄈㄢˊ ㄇㄠˋ" },
+                    { word: "休止", zh: "ㄒㄧㄡ ㄓˇ" },
+                    { word: "蔓生", zh: "ㄇㄢˋ ㄕㄥ" },
+                    { word: "藉由", zh: "ㄐㄧㄝˋ ㄧㄡˊ", type: 'special' },
+                    { word: "豐富", zh: "ㄈㄥ ㄈㄨˋ" },
+                    { word: "挫折", zh: "ㄘㄨㄛˋ ㄓㄜˊ" },
+
+                    // 28. 恆久，黃澄澄...
+                    { word: "恆久", zh: "ㄏㄥˊ ㄐㄧㄡˇ" },
+                    { word: "黃澄澄", zh: "ㄏㄨㄤˊ ㄔㄥˊ ㄔㄥˊ", type: 'special' },
+                    { word: "稻穗", zh: "ㄉㄠˋ ㄙㄨㄟˋ" },
+                    { word: "養活", zh: "ㄧㄤˇ ㄏㄨㄛˊ" },
+                    { word: "來源", zh: "ㄌㄞˊ ㄩㄢˊ" },
+                    { word: "藝術家", zh: "ㄧˋ ㄕㄨˋ ㄐㄧㄚ" },
+                    { word: "樸實", zh: "ㄆㄨˊ ㄕˊ" },
+                    { word: "撿拾", zh: "ㄐㄧㄢˇ ㄕˊ" },
+                    { word: "頭巾", zh: "ㄊㄡˊ ㄐㄧㄣ" },
+                    { word: "腰酸背痛", zh: "ㄧㄠ ㄙㄨㄢ ㄅㄟˋ ㄊㄨㄥˋ" },
+                    { word: "樸素", zh: "ㄆㄨˊ ㄙㄨˋ" },
+                    { word: "尊嚴", zh: "ㄗㄨㄣ ㄧㄢˊ" },
+                    { word: "任勞任怨", zh: "ㄖㄣˋ ㄌㄠˊ ㄖㄣˋ ㄩㄢˋ" },
+                    { word: "慷慨", zh: "ㄎㄤ ㄎㄞˇ" },
+                    { word: "滋潤", zh: "ㄗ ㄖㄨㄣˋ" },
+
+                    // 29. 商譽，服務...
+                    { word: "商譽", zh: "ㄕㄤ ㄩˋ" },
+                    { word: "服務", zh: "ㄈㄨˊ ㄨˋ" },
+                    { word: "關聯", zh: "ㄍㄨㄢ ㄌㄧㄢˊ" },
+                    { word: "核准", zh: "ㄏㄜˊ ㄓㄨㄣˇ" },
+                    { word: "申請", zh: "ㄕㄣ ㄑㄧㄥˇ" },
+                    { word: "智慧", zh: "ㄓˋ ㄏㄨㄟˋ" },
+                    { word: "財產局", zh: "ㄘㄞˊ ㄔㄢˇ ㄐㄩˊ" },
+                    { word: "黑松", zh: "ㄏㄟ ㄙㄨㄥ" },
+                    { word: "註冊", zh: "ㄓㄨˋ ㄘㄜˋ" },
+                    { word: "企業", zh: "ㄑㄧˋ ㄧㄝˋ" },
+                    { word: "堅毅不拔", zh: "ㄐㄧㄢ ㄧˋ ㄅㄨˋ ㄅㄚˊ" },
+                    { word: "歷經", zh: "ㄌㄧˋ ㄐㄧㄥ" },
+                    { word: "英文", zh: "ㄧㄥ ㄨㄣˊ" },
+                    { word: "銷售", zh: "ㄒㄧㄠ ㄕㄡˋ" },
+                    { word: "霸主", zh: "ㄅㄚˋ ㄓㄨˇ" },
+                    { word: "項目", zh: "ㄒㄧㄤˋ ㄇㄨˋ" },
+
+                    // 30. 娛樂，汽船...
+                    { word: "娛樂", zh: "ㄩˊ ㄌㄜˋ", type: 'special' },
+                    { word: "汽船", zh: "ㄑㄧˋ ㄔㄨㄢˊ" },
+                    { word: "口哨", zh: "ㄎㄡˇ ㄕㄠˋ" },
+                    { word: "經典", zh: "ㄐㄧㄥ ㄉㄧㄢˇ" },
+                    { word: "框架", zh: "ㄎㄨㄤ ㄐㄧㄚˋ" },
+                    { word: "劇情", zh: "ㄐㄩˋ ㄑㄧㄥˊ" },
+                    { word: "父母", zh: "ㄈㄨˋ ㄇㄨˇ" },
+                    { word: "負責", zh: "ㄈㄨˋ ㄗㄜˊ" },
+                    { word: "判斷力", zh: "ㄆㄢˋ ㄉㄨㄢˋ ㄌㄧˋ" },
+                    { word: "共鳴", zh: "ㄍㄨㄥˋ ㄇㄧㄥˊ" },
+                    { word: "脫穎而出", zh: "ㄊㄨㄛ ㄧㄥˇ ㄦˊ ㄔㄨ" },
+                    { word: "榮獲", zh: "ㄖㄨㄥˊ ㄏㄨㄛˋ" },
+                    { word: "細膩", zh: "ㄒㄧˋ ㄋㄧˋ" },
+                    { word: "效果", zh: "ㄒㄧㄠˋ ㄍㄨㄛˇ" },
+                    { word: "團隊", zh: "ㄊㄨㄢˊ ㄉㄨㄟˋ" },
+                    { word: "精益求精", zh: "ㄐㄧㄥ ㄧˋ ㄑㄧㄡˊ ㄐㄧㄥ" },
+                    { word: "樣貌", zh: "ㄧㄤˋ ㄇㄠˋ" },
+                    { word: "感官", zh: "ㄍㄢˇ ㄍㄨㄢ" },
+                    { word: "增加", zh: "ㄗㄥ ㄐㄧㄚ" },
+                    // 31. 逆風，可憐...
+                    { word: "逆風", zh: "ㄋㄧˋ ㄈㄥ" },
+                    { word: "可憐", zh: "ㄎㄜˇ ㄌㄧㄢˊ" },
+                    { word: "物競天擇", zh: "ㄨˋ ㄐㄧㄥˋ ㄊㄧㄢ ㄗㄜˊ" },
+                    { word: "好逸惡勞", zh: "ㄏㄠˋ ㄧˋ ㄨˋ ㄌㄠˊ", type: 'special' },
+                    { word: "鄰居", zh: "ㄌㄧㄣˊ ㄐㄩ" },
+                    { word: "脈絡", zh: "ㄇㄞˋ ㄌㄨㄛˋ" },
+                    { word: "精緻", zh: "ㄐㄧㄥ ㄓˋ" },
+                    { word: "脆弱", zh: "ㄘㄨㄟˋ ㄖㄨㄛˋ" },
+                    { word: "噴嚏", zh: "ㄆㄣ ㄊㄧˋ" },
+                    { word: "忙碌", zh: "ㄇㄤˊ ㄌㄨˋ" },
+                    { word: "興味盎然", zh: "ㄒㄧㄥˋ ㄨㄟˋ ㄤˋ ㄖㄢˊ", type: 'special' },
+                    { word: "精疲力盡", zh: "ㄐㄧㄥ ㄆㄧˊ ㄌㄧˋ ㄐㄧㄣˋ" },
+                    { word: "一路順風", zh: "ㄧ ㄌㄨˋ ㄕㄨㄣˋ ㄈㄥ" },
+
+                    // 32. 巴基斯坦，女性...
+                    { word: "巴基斯坦", zh: "ㄅㄚ ㄐㄧ ㄙ ㄊㄢˇ" },
+                    { word: "女性", zh: "ㄋㄩˇ ㄒㄧㄥˋ" },
+                    { word: "男性", zh: "ㄋㄢˊ ㄒㄧㄥˋ" },
+                    { word: "恐怖", zh: "ㄎㄨㄥˇ ㄅㄨˋ" },
+                    { word: "組織", zh: "ㄗㄨˇ ㄓ" },
+                    { word: "霸占", zh: "ㄅㄚˋ ㄓㄢˋ" },
+                    { word: "廣播", zh: "ㄍㄨㄤˇ ㄅㄛ" },
+                    { word: "控制", zh: "ㄎㄨㄥˋ ㄓˋ" },
+                    { word: "受傷", zh: "ㄕㄡˋ ㄕㄤ" },
+                    { word: "攻擊", zh: "ㄍㄨㄥ ㄐㄧˊ" },
+                    { word: "受教權", zh: "ㄕㄡˋ ㄐㄧㄠˋ ㄑㄩㄢˊ" },
+                    { word: "威脅", zh: "ㄨㄟ ㄒㄧㄝˊ" },
+                    { word: "康復", zh: "ㄎㄤ ㄈㄨˋ" },
+                    { word: "武器", zh: "ㄨˇ ㄑㄧˋ" },
+                    { word: "震撼", zh: "ㄓㄣˋ ㄏㄢˋ" },
+                    { word: "恐懼", zh: "ㄎㄨㄥˇ ㄐㄩˋ" },
+                    { word: "垂危", zh: "ㄔㄨㄟˊ ㄨㄟ" },
+                    { word: "不可思議", zh: "ㄅㄨˋ ㄎㄜˇ ㄙ ㄧˋ" },
+
+                    // 33. 維持，奮戰...
+                    { word: "維持", zh: "ㄨㄟˊ ㄔˊ" },
+                    { word: "奮戰", zh: "ㄈㄣˋ ㄓㄢˋ" },
+                    { word: "崎嶇", zh: "ㄑㄧˊ ㄑㄩ" },
+                    { word: "拳擊", zh: "ㄑㄩㄢˊ ㄐㄧˊ" },
+                    { word: "癌症", zh: "ㄞˊ ㄓㄥˋ" },
+                    { word: "銅牌", zh: "ㄊㄨㄥˊ ㄆㄞˊ" },
+                    { word: "屢屢", zh: "ㄌㄩˇ ㄌㄩˇ" },
+                    { word: "減少", zh: "ㄐㄧㄢˇ ㄕㄠˇ" },
+                    { word: "給予", zh: "ㄐㄧˇ ㄩˇ", type: 'special' },
+                    { word: "幼芽", zh: "ㄧㄡˋ ㄧㄚˊ" },
+                    { word: "椰子", zh: "ㄧㄝˊ ㄗ˙" },
+                    { word: "即使", zh: "ㄐㄧˊ ㄕˇ" },
+                    { word: "腐爛", zh: "ㄈㄨˇ ㄌㄢˋ" },
+                    { word: "衝擊", zh: "ㄔㄨㄥ ㄐㄧˊ" },
+                    { word: "鍛造", zh: "ㄉㄨㄢˋ ㄗㄠˋ" },
+                    { word: "鍛鍊", zh: "ㄉㄨㄢˋ ㄌㄧㄢˋ" },
+                    { word: "勇往直前", zh: "ㄩㄥˇ ㄨㄤˇ ㄓˊ ㄑㄧㄢˊ" },
+                    { word: "東山再起", zh: "ㄉㄨㄥ ㄕㄢ ㄗㄞˋ ㄑㄧˇ" },
+
+                    // 34. 唐朝，恬淡...
+                    { word: "唐朝", zh: "ㄊㄤˊ ㄔㄠˊ", type: 'special' },
+                    { word: "恬淡", zh: "ㄊㄧㄢˊ ㄉㄢˋ" },
+                    { word: "日暮", zh: "ㄖˋ ㄇㄨˋ" },
+                    { word: "柴扉", zh: "ㄔㄞˊ ㄈㄟ" },
+                    { word: "完畢", zh: "ㄨㄢˊ ㄅㄧˋ" },
+                    { word: "簡陋", zh: "ㄐㄧㄢˇ ㄌㄡˋ" },
+                    { word: "傍晚", zh: "ㄅㄤ ㄨㄢˇ" },
+                    { word: "確定", zh: "ㄑㄩㄝˋ ㄉㄧㄥˋ" },
+                    { word: "閒適", zh: "ㄒㄧㄢˊ ㄕˋ" },
+                    { word: "幽人", zh: "ㄧㄡ ㄖㄣˊ" },
+                    { word: "官職", zh: "ㄍㄨㄢ ㄓˊ" },
+                    { word: "吟唱", zh: "ㄧㄣˊ ㄔㄤˋ" },
+                    { word: "空曠", zh: "ㄎㄨㄥ ㄎㄨㄤˋ" },
+
+                    // 35. 疤痕，鐵罐...
+                    { word: "疤痕", zh: "ㄅㄚ ㄏㄣˊ" },
+                    { word: "鐵罐", zh: "ㄊㄧㄝˇ ㄍㄨㄢˋ" },
+                    { word: "叮咚", zh: "ㄉㄧㄥ ㄉㄨㄥ" },
+                    { word: "碰運氣", zh: "ㄆㄥˋ ㄩㄣˋ ㄑㄧˋ" },
+                    { word: "傾盆", zh: "ㄑㄧㄥ ㄆㄣˊ" },
+                    { word: "營火", zh: "ㄧㄥˊ ㄏㄨㄛˇ" },
+                    { word: "崇拜", zh: "ㄔㄨㄥˊ ㄅㄞˋ" },
+                    { word: "棄置", zh: "ㄑㄧˋ ㄓˋ" },
+                    { word: "奄奄一息", zh: "ㄧㄢ ㄧㄢ ㄧ ㄒㄧ" },
+                    { word: "小心翼翼", zh: "ㄒㄧㄠˇ ㄒㄧㄣ ㄧˋ ㄧˋ" },
+                    { word: "祈禱", zh: "ㄑㄧˊ ㄉㄠˇ" },
+                    { word: "吼聲", zh: "ㄏㄡˇ ㄕㄥ" },
+                    { word: "喉嚨", zh: "ㄏㄡˊ ㄌㄨㄥˊ" },
+
+                    // 36. 劇烈，暈船...
+                    { word: "劇烈", zh: "ㄐㄩˋ ㄌㄧㄝˋ" },
+                    { word: "暈船", zh: "ㄩㄣ ㄔㄨㄢˊ", type: 'special' },
+                    { word: "黃昏", zh: "ㄏㄨㄤˊ ㄏㄨㄣ" },
+                    { word: "船艙", zh: "ㄔㄨㄢˊ ㄘㄤ" },
+                    { word: "途中", zh: "ㄊㄨˊ ㄓㄨㄥ" },
+                    { word: "野獸", zh: "ㄧㄝˇ ㄕㄡˋ" },
+                    { word: "渾身", zh: "ㄏㄨㄣˊ ㄕㄣ" },
+                    { word: "擱淺", zh: "ㄍㄜ ㄑㄧㄢˇ" },
+                    { word: "礁岩", zh: "ㄐㄧㄠ ㄧㄢˊ" },
+                    { word: "木筏", zh: "ㄇㄨˋ ㄈㄚˊ" },
+                    { word: "倒塌", zh: "ㄉㄠˇ ㄊㄚ", type: 'special' },
+                    { word: "烤爐", zh: "ㄎㄠˇ ㄌㄨˊ" },
+                    { word: "躍躍欲試", zh: "ㄩㄝˋ ㄩㄝˋ ㄩˋ ㄕˋ" },
+                    { word: "載浮載沉", zh: "ㄗㄞˋ ㄈㄨˊ ㄗㄞˋ ㄔㄣˊ", type: 'special' },
+                    { word: "死裡逃生", zh: "ㄙˇ ㄌㄧˇ ㄊㄠˊ ㄕㄥ" },
+                    { word: "傷痕累累", zh: "ㄕㄤ ㄏㄣˊ ㄌㄟˇ ㄌㄟˇ" },
+                    { word: "自給自足", zh: "ㄗˋ ㄐㄧˇ ㄗˋ ㄗㄨˊ", type: 'special' },
+                    { word: "自得其樂", zh: "ㄗˋ ㄉㄜˊ ㄑㄧˊ ㄌㄜˋ" },
+                    { word: "驚恐萬分", zh: "ㄐㄧㄥ ㄎㄨㄥˇ ㄨㄢˋ ㄈㄣ" },
+                    { word: "山珍海味", zh: "ㄕㄢ ㄓㄣ ㄏㄞˇ ㄨㄟˋ" },
+                    { word: "一望無際", zh: "ㄧ ㄨㄤˋ ㄨˊ ㄐㄧˋ" },
+                    { word: "與世無爭", zh: "ㄩˇ ㄕˋ ㄨˊ ㄓㄥ" },
+
+                    // 37. 刻苦耐勞，蜂擁而至...
+                    { word: "刻苦耐勞", zh: "ㄎㄜˋ ㄎㄨˇ ㄋㄞˋ ㄌㄠˊ" },
+                    { word: "蜂擁而至", zh: "ㄈㄥ ㄩㄥˇ ㄦˊ ㄓˋ" },
+                    { word: "繩之以法", zh: "ㄕㄥˊ ㄓ ㄧˇ ㄈㄚˇ" },
+                    { word: "堅定", zh: "ㄐㄧㄢ ㄉㄧㄥˋ" },
+                    { word: "耐勞", zh: "ㄋㄞˋ ㄌㄠˊ" },
+                    { word: "多元", zh: "ㄉㄨㄛ ㄩㄢˊ" },
+                    { word: "刺蝟", zh: "ㄘˋ ㄨㄟˋ" },
+                    { word: "擁抱", zh: "ㄩㄥˇ ㄅㄠˋ" },
+                    { word: "繩子", zh: "ㄕㄥˊ ㄗ˙" },
+                    { word: "刷牙", zh: "ㄕㄨㄚ ㄧㄚˊ" },
+                    { word: "牙膏", zh: "ㄧㄚˊ ㄍㄠ" },
+                    { word: "周遭", zh: "ㄓㄡ ㄗㄠ" },
+                    { word: "人際關係", zh: "ㄖㄣˊ ㄐㄧˋ ㄍㄨㄢ ㄒㄧ˙" },
+                    { word: "充滿", zh: "ㄔㄨㄥ ㄇㄢˇ" },
+                    { word: "提供", zh: "ㄊㄧˊ ㄍㄨㄥ", type: 'special' },
+                    { word: "凸顯", zh: "ㄊㄨˊ ㄒㄧㄢˇ" },
+                    { word: "彼此", zh: "ㄅㄧˇ ㄘˇ" },
+                    { word: "協助", zh: "ㄒㄧㄝˊ ㄓㄨˋ" },
+                    { word: "融洽", zh: "ㄖㄨㄥˊ ㄑㄧㄚˋ" },
+                    { word: "真諦", zh: "ㄓㄣ ㄉㄧˋ" },
+
+                    // 38. 稍縱即逝，直笛...
+                    { word: "稍縱即逝", zh: "ㄕㄠ ㄗㄨㄥˋ ㄐㄧˊ ㄕˋ" },
+                    { word: "直笛", zh: "ㄓˊ ㄉㄧˊ" },
+                    { word: "吹奏", zh: "ㄔㄨㄟ ㄗㄡˋ" },
+                    { word: "簡單", zh: "ㄐㄧㄢˇ ㄉㄢ" },
+                    { word: "旋律", zh: "ㄒㄩㄢˊ ㄌㄩˋ", type: 'special' },
+                    { word: "縈繞", zh: "ㄧㄥˊ ㄖㄠˋ" },
+                    { word: "樹梢", zh: "ㄕㄨˋ ㄕㄠ" },
+                    { word: "走廊", zh: "ㄗㄡˇ ㄌㄤˊ" },
+                    { word: "熟悉", zh: "ㄕㄡˊ ㄒㄧ", type: 'special' },
+                    { word: "和諧", zh: "ㄏㄜˊ ㄒㄧㄝˊ", type: 'special' },
+                    { word: "音階", zh: "ㄧㄣ ㄐㄧㄝ" },
+                    { word: "必須", zh: "ㄅㄧˋ ㄒㄩ" },
+                    { word: "花絮", zh: "ㄏㄨㄚ ㄒㄩˋ" },
+                    { word: "隊伍", zh: "ㄉㄨㄟˋ ㄨˇ" },
+                    { word: "威力", zh: "ㄨㄟ ㄌㄧˋ" },
+                    { word: "單打獨鬥", zh: "ㄉㄢ ㄉㄚˇ ㄉㄨˊ ㄉㄡˋ" },
+                    { word: "單槍匹馬", zh: "ㄉㄢ ㄑㄧㄤ ㄆㄧ ㄇㄚˇ", type: 'special' },
+                    { word: "同心協力", zh: "ㄊㄨㄥˊ ㄒㄧㄣ ㄒㄧㄝˊ ㄌㄧˋ" },
+                    { word: "千篇一律", zh: "ㄑㄧㄢ ㄆㄧㄢ ㄧˊ ㄌㄩˋ" },
+                    { word: "威風凜凜", zh: "ㄨㄟ ㄈㄥ ㄌㄧㄣˇ ㄌㄧㄣˇ" },
+
+                    // 39. 完璧歸趙，諸侯...
+                    { word: "完璧歸趙", zh: "ㄨㄢˊ ㄅㄧˋ ㄍㄨㄟ ㄓㄠˋ" },
+                    { word: "諸侯", zh: "ㄓㄨ ㄏㄡˊ" },
+                    { word: "挺身而出", zh: "ㄊㄧㄥˇ ㄕㄣ ㄦˊ ㄔㄨ" },
+                    { word: "大官", zh: "ㄉㄚˋ ㄍㄨㄢ" },
+                    { word: "將軍", zh: "ㄐㄧㄤ ㄐㄩㄣ", type: 'special' },
+                    { word: "羞辱", zh: "ㄒㄧㄡ ㄖㄨˋ" },
+                    { word: "懦弱", zh: "ㄋㄨㄛˋ ㄖㄨㄛˋ" },
+                    { word: "羞恥", zh: "ㄒㄧㄡ ㄔˇ" },
+                    { word: "權勢", zh: "ㄑㄩㄢˊ ㄕˋ" },
+                    { word: "攻打", zh: "ㄍㄨㄥ ㄉㄚˇ" },
+                    { word: "國君", zh: "ㄍㄨㄛˊ ㄐㄩㄣ" },
+                    { word: "坐鎮", zh: "ㄗㄨㄛˋ ㄓㄣˋ" },
+                    { word: "羞愧", zh: "ㄒㄧㄡ ㄎㄨㄟˋ" },
+                    { word: "荊條", zh: "ㄐㄧㄥ ㄊㄧㄠˊ" },
+                    { word: "肝膽相照", zh: "ㄍㄢ ㄉㄢˇ ㄒㄧㄤ ㄓㄠˋ", type: 'special' },
+                    { word: "顧全大局", zh: "ㄍㄨˋ ㄑㄩㄢˊ ㄉㄚˋ ㄐㄩˊ" },
+                    { word: "殊途同歸", zh: "ㄕㄨ ㄊㄨˊ ㄊㄨㄥˊ ㄍㄨㄟ" },
+                    { word: "不恥下問", zh: "ㄅㄨˋ ㄔˇ ㄒㄧㄚˋ ㄨㄣˋ" },
+                    { word: "負荊請罪", zh: "ㄈㄨˋ ㄐㄧㄥ ㄑㄧㄥˇ ㄗㄨㄟˋ" },
+
+                    // 40. 雨後春筍，餐廳...
+                    { word: "雨後春筍", zh: "ㄩˇ ㄏㄡˋ ㄔㄨㄣ ㄙㄨㄣˇ" },
+                    { word: "餐廳", zh: "ㄘㄢ ㄊㄧㄥ" },
+                    { word: "眾多", zh: "ㄓㄨㄥˋ ㄉㄨㄛ" },
+                    { word: "根據", zh: "ㄍㄣ ㄐㄩˋ" },
+                    { word: "逐漸", zh: "ㄓㄨˊ ㄐㄧㄢˋ" },
+                    { word: "圍棋", zh: "ㄨㄟˊ ㄑㄧˊ" },
+                    { word: "撲克牌", zh: "ㄆㄨ ㄎㄜˋ ㄆㄞˊ" },
+                    { word: "大富翁", zh: "ㄉㄚˋ ㄈㄨˋ ㄨㄥ" },
+                    { word: "單純", zh: "ㄉㄢ ㄔㄨㄣˊ" },
+                    { word: "寓教於樂", zh: "ㄩˋ ㄐㄧㄠˋ ㄩˊ ㄌㄜˋ", type: 'special' },
+                    { word: "超過", zh: "ㄔㄠ ㄍㄨㄛˋ" },
+                    { word: "炒熱", zh: "ㄔㄠˇ ㄖㄜˋ" },
+                    { word: "氣氛", zh: "ㄑㄧˋ ㄈㄣ" },
+                    { word: "年齡", zh: "ㄋㄧㄢˊ ㄌㄧㄥˊ" },
+                    { word: "技能", zh: "ㄐㄧˋ ㄋㄥˊ" },
+                    { word: "例如", zh: "ㄌㄧˋ ㄖㄨˊ" },
+                    { word: "記憶", zh: "ㄐㄧˋ ㄧˋ" },
+                    { word: "培養", zh: "ㄆㄟˊ ㄧㄤˇ" },
+                    { word: "患得患失", zh: "ㄏㄨㄢˋ ㄉㄜˊ ㄏㄨㄢˋ ㄕ" },
+                    { word: "寥寥可數", zh: "ㄌㄧㄠˊ ㄌㄧㄠˊ ㄎㄜˇ ㄕㄨˇ", type: 'special' },
+                    { word: "學富五車", zh: "ㄒㄩㄝˊ ㄈㄨˋ ㄨˇ ㄐㄩ", type: 'special' },
+                    { word: "史無前例", zh: "ㄕˇ ㄨˊ ㄑㄧㄢˊ ㄌㄧˋ" },
+
+                    // 41. 英雄，神采飛揚...
+                    { word: "英雄", zh: "ㄧㄥ ㄒㄩㄥˊ" },
+                    { word: "神采飛揚", zh: "ㄕㄣˊ ㄘㄞˇ ㄈㄟ ㄧㄤˊ" },
+                    { word: "媲美", zh: "ㄆㄧˋ ㄇㄟˇ" },
+                    { word: "搜尋", zh: "ㄙㄡ ㄒㄩㄣˊ" },
+                    { word: "劇情", zh: "ㄐㄩˋ ㄑㄧㄥˊ" },
+                    { word: "螢幕", zh: "ㄧㄥˊ ㄇㄨˋ" },
+                    { word: "拯救", zh: "ㄓㄥˇ ㄐㄧㄡˋ" },
+                    { word: "預告片", zh: "ㄩˋ ㄍㄠˋ ㄆㄧㄢˋ" },
+                    { word: "來龍去脈", zh: "ㄌㄞˊ ㄌㄨㄥˊ ㄑㄩˋ ㄇㄞˋ" },
+                    { word: "院線片", zh: "ㄩㄢˋ ㄒㄧㄢˋ ㄆㄧㄢˋ" },
+                    { word: "授權", zh: "ㄕㄡˋ ㄑㄩㄢˊ" },
+                    { word: "觸法", zh: "ㄔㄨˋ ㄈㄚˇ" },
+                    { word: "違法", zh: "ㄨㄟˊ ㄈㄚˇ" },
+                    { word: "公司", zh: "ㄍㄨㄥ ㄙ" },
+                    { word: "利潤", zh: "ㄌㄧˋ ㄖㄨㄣˋ" },
+                    { word: "錯愕", zh: "ㄘㄨㄛˋ ㄜˋ" },
+                    { word: "創作者", zh: "ㄔㄨㄤˋ ㄗㄨㄛˋ ㄓㄜˇ", type: 'special' },
+                    { word: "揚眉吐氣", zh: "ㄧㄤˊ ㄇㄟˊ ㄊㄨˇ ㄑㄧˋ", type: 'special' },
+                    { word: "陽奉陰違", zh: "ㄧㄤˊ ㄈㄥˋ ㄧㄣ ㄨㄟˊ" },
+                    { word: "司空見慣", zh: "ㄙ ㄎㄨㄥ ㄐㄧㄢˋ ㄍㄨㄢˋ" },
+                    { word: "語重心長", zh: "ㄩˇ ㄓㄨㄥˋ ㄒㄧㄣ ㄔㄤˊ", type: 'special' },
+
+                    // 42. 缺席，塑料...
+                    { word: "缺席", zh: "ㄑㄩㄝ ㄒㄧˊ" },
+                    { word: "塑料", zh: "ㄙㄨˋ ㄌㄧㄠˋ" },
+                    { word: "廢棄", zh: "ㄈㄟˋ ㄑㄧˋ" },
+                    { word: "材質", zh: "ㄘㄞˊ ㄓˊ" },
+                    { word: "飲料", zh: "ㄧㄣˇ ㄌㄧㄠˋ" },
+                    { word: "掩埋", zh: "ㄧㄢˇ ㄇㄞˊ" },
+                    { word: "焚化", zh: "ㄈㄣˊ ㄏㄨㄚˋ" },
+                    { word: "熔解", zh: "ㄖㄨㄥˊ ㄐㄧㄝˇ" },
+                    { word: "抽絲", zh: "ㄔㄡ ㄙ" },
+                    { word: "紡紗", zh: "ㄈㄤˇ ㄕㄚ" },
+                    { word: "複雜", zh: "ㄈㄨˋ ㄗㄚˊ" },
+                    { word: "紡織業", zh: "ㄈㄤˇ ㄓ ㄧㄝˋ" },
+                    { word: "耗能", zh: "ㄏㄠˋ ㄋㄥˊ" },
+                    { word: "至少", zh: "ㄓˋ ㄕㄠˇ", type: 'special' },
+                    { word: "摩擦", zh: "ㄇㄛˊ ㄘㄚ" },
+                    { word: "欣欣向榮", zh: "ㄒㄧㄣ ㄒㄧㄣ ㄒㄧㄤˋ ㄖㄨㄥˊ" },
+                    { word: "朝氣蓬勃", zh: "ㄓㄠ ㄑㄧˋ ㄆㄥˊ ㄅㄛˊ", type: 'special' },
+                    { word: "座無虛席", zh: "ㄗㄨㄛˋ ㄨˊ ㄒㄩ ㄒㄧˊ" },
+                    { word: "因噎廢食", zh: "ㄧㄣ ㄧㄝ ㄈㄟˋ ㄕˊ" },
+                    { word: "釜底抽薪", zh: "ㄈㄨˇ ㄉㄧˇ ㄔㄡ ㄒㄧㄣ" },
+                    { word: "堆疊", zh: "ㄉㄨㄟ ㄉㄧㄝˊ" },
+                    { word: "實踐", zh: "ㄕˊ ㄐㄧㄢˋ" },
+                    // 43. 空曠，寂靜...
+                    { word: "空曠", zh: "ㄎㄨㄥ ㄎㄨㄤˋ" },
+                    { word: "寂靜", zh: "ㄐㄧˊ ㄐㄧㄥˋ" },
+                    { word: "茂密", zh: "ㄇㄠˋ ㄇㄧˋ" },
+                    { word: "悠閒", zh: "ㄧㄡ ㄒㄧㄢˊ" },
+                    { word: "似乎", zh: "ㄙˋ ㄏㄨ", type: 'special' },
+                    { word: "溪谷", zh: "ㄒㄧ ㄍㄨˇ" },
+                    { word: "描寫", zh: "ㄇㄧㄠˊ ㄒㄧㄝˇ" },
+                    { word: "幽靜", zh: "ㄧㄡ ㄐㄧㄥˋ" },
+                    { word: "隱隱", zh: "ㄧㄣˇ ㄧㄣˇ" },
+                    { word: "面貌", zh: "ㄇㄧㄢˋ ㄇㄠˋ" },
+                    { word: "漆黑", zh: "ㄑㄧ ㄏㄟ" },
+                    { word: "乍現", zh: "ㄓㄚˋ ㄒㄧㄢˋ" },
+                    { word: "平添", zh: "ㄆㄧㄥˊ ㄊㄧㄢ" },
+
+                    // 44. 葫蘆瓜，幼苗...
+                    { word: "葫蘆瓜", zh: "ㄏㄨˊ ㄌㄨˊ ㄍㄨㄚ" },
+                    { word: "幼苗", zh: "ㄧㄡˋ ㄇㄧㄠˊ" },
+                    { word: "鄰居", zh: "ㄌㄧㄣˊ ㄐㄩ" },
+                    { word: "藤蔓", zh: "ㄊㄥˊ ㄇㄢˋ", type: 'special' },
+                    { word: "攀爬", zh: "ㄆㄢ ㄆㄚˊ" },
+                    { word: "莖葉", zh: "ㄐㄧㄥ ㄧㄝˋ" },
+                    { word: "蜜蜂", zh: "ㄇㄧˋ ㄈㄥ" },
+                    { word: "汲汲營營", zh: "ㄐㄧˊ ㄐㄧˊ ㄧㄥˊ ㄧㄥˊ" },
+                    { word: "蝴蝶", zh: "ㄏㄨˊ ㄉㄧㄝˊ" },
+                    { word: "翩翩飛舞", zh: "ㄆㄧㄢ ㄆㄧㄢ ㄈㄟ ㄨˇ" },
+                    { word: "吱吱喳喳", zh: "ㄓ ㄓ ㄓㄚ ㄓㄚ", type: 'special' },
+                    { word: "灌溉", zh: "ㄍㄨㄢˋ ㄍㄞˋ" },
+                    { word: "真誠", zh: "ㄓㄣ ㄔㄥˊ" },
+                    { word: "盼望", zh: "ㄆㄢˋ ㄨㄤˋ" },
+
+                    // 45. 玻璃，推測...
+                    { word: "玻璃", zh: "ㄅㄛ ㄌㄧˊ" },
+                    { word: "推測", zh: "ㄊㄨㄟ ㄘㄜˋ" },
+                    { word: "棲息", zh: "ㄑㄧ ㄒㄧ" },
+                    { word: "覓食", zh: "ㄇㄧˋ ㄕˊ" },
+                    { word: "昆蟲", zh: "ㄎㄨㄣ ㄔㄨㄥˊ" },
+                    { word: "引誘", zh: "ㄧㄣˇ ㄧㄡˋ" },
+                    { word: "綠繡眼", zh: "ㄌㄩˋ ㄒㄧㄡˋ ㄧㄢˇ" },
+                    { word: "尊重", zh: "ㄗㄨㄣ ㄓㄨㄥˋ" },
+                    { word: "無憂無慮", zh: "ㄨˊ ㄧㄡ ㄨˊ ㄌㄩˋ" },
+                    { word: "體側", zh: "ㄊㄧˇ ㄘㄜˋ" },
+                    { word: "掀開", zh: "ㄒㄧㄢ ㄎㄞ" },
+                    { word: "暑熱", zh: "ㄕㄨˇ ㄖㄜˋ" },
+                    { word: "花圃", zh: "ㄏㄨㄚ ㄆㄨˇ" },
+                    { word: "細枝亂籬", zh: "ㄒㄧˋ ㄓ ㄌㄨㄢˋ ㄌㄧˊ" },
+                    { word: "戀戀不捨", zh: "ㄌㄧㄢˋ ㄌㄧㄢˋ ㄅㄨˋ ㄕㄜˇ" },
+                    { word: "淋上", zh: "ㄌㄧㄣˊ ㄕㄤˋ" },
+
+                    // 46. 敏銳，細膩...
+                    { word: "敏銳", zh: "ㄇㄧㄣˇ ㄖㄨㄟˋ" },
+                    { word: "細膩", zh: "ㄒㄧˋ ㄋㄧˋ" },
+                    { word: "偉格納", zh: "ㄨㄟˇ ㄍㄜˊ ㄋㄚˋ" },
+                    { word: "德國", zh: "ㄉㄜˊ ㄍㄨㄛˊ" },
+                    { word: "南美洲", zh: "ㄋㄢˊ ㄇㄟˇ ㄓㄡ" },
+                    { word: "大西洋", zh: "ㄉㄚˋ ㄒㄧ ㄧㄤˊ" },
+                    { word: "拼湊", zh: "ㄆㄧㄣ ㄘㄡˋ" },
+                    { word: "大陸", zh: "ㄉㄚˋ ㄌㄨˋ" },
+                    { word: "飄移", zh: "ㄆㄧㄠ ㄧˊ" },
+                    { word: "批評", zh: "ㄆㄧ ㄆㄧㄥˊ" },
+                    { word: "服飾", zh: "ㄈㄨˊ ㄕˋ" },
+                    { word: "髮型", zh: "ㄈㄚˇ ㄒㄧㄥˊ" },
+                    { word: "念念有詞", zh: "ㄋㄧㄢˋ ㄋㄧㄢˋ ㄧㄡˇ ㄘˊ" },
+                    { word: "丈夫", zh: "ㄓㄤˋ ㄈㄨ" },
+                    { word: "銷售", zh: "ㄒㄧㄠ ㄕㄡˋ" },
+                    { word: "希臘", zh: "ㄒㄧ ㄌㄚˋ" },
+
+                    // 47. 蒲公英，砂紙...
+                    { word: "蒲公英", zh: "ㄆㄨˊ ㄍㄨㄥ ㄧㄥ" },
+                    { word: "砂紙", zh: "ㄕㄚ ㄓˇ" },
+                    { word: "螞蟻", zh: "ㄇㄚˇ ㄧˇ" },
+                    { word: "楓葉", zh: "ㄈㄥ ㄧㄝˋ" },
+                    { word: "炸彈", zh: "ㄓㄚˋ ㄉㄢˋ", type: 'special' },
+                    { word: "逃散", zh: "ㄊㄠˊ ㄙㄢˋ", type: 'special' },
+                    { word: "狂風", zh: "ㄎㄨㄤˊ ㄈㄥ" },
+                    { word: "颱風", zh: "ㄊㄞˊ ㄈㄥ" },
+                    { word: "水溝", zh: "ㄕㄨㄟˇ ㄍㄡ" },
+                    { word: "搖籃", zh: "ㄧㄠˊ ㄌㄢˊ" },
+                    { word: "聰明", zh: "ㄘㄨㄥ ㄇㄧㄥˊ" },
+                    { word: "選擇", zh: "ㄒㄩㄢˇ ㄗㄜˊ" },
+
+                    // 48. 連身裙，和煦...
+                    { word: "連身裙", zh: "ㄌㄧㄢˊ ㄕㄣ ㄑㄩㄣˊ" },
+                    { word: "和煦", zh: "ㄏㄜˊ ㄒㄩˋ", type: 'special' },
+                    { word: "閒置", zh: "ㄒㄧㄢˊ ㄓˋ" },
+                    { word: "又髒又亂", zh: "ㄧㄡˋ ㄗㄤ ㄧㄡˋ ㄌㄨㄢˋ" },
+                    { word: "嘈雜", zh: "ㄘㄠˊ ㄗㄚˊ" },
+                    { word: "塵土", zh: "ㄔㄣˊ ㄊㄨˇ" },
+                    { word: "衣裳", zh: "ㄧ ˙ㄕㄤ", type: 'special' },
+                    { word: "笑咪咪", zh: "ㄒㄧㄠˋ ㄇㄧ ㄇㄧ" },
+                    { word: "手舞足蹈", zh: "ㄕㄡˇ ㄨˇ ㄗㄨˊ ㄉㄠˋ" },
+                    { word: "妻子", zh: "ㄑㄧ ㄗˇ" },
+                    { word: "柵欄", zh: "ㄓㄚˋ ㄌㄢˊ", type: 'special' },
+                    { word: "開闢", zh: "ㄎㄞ ㄆㄧˋ" },
+                    { word: "政府", zh: "ㄓㄥˋ ㄈㄨˇ" },
+                    { word: "眾所皆知", zh: "ㄓㄨㄥˋ ㄙㄨㄛˇ ㄐㄧㄝ ㄓ" },
+                    { word: "奇蹟", zh: "ㄑㄧˊ ㄐㄧ" }
+                ]
+            },
+            6: {
+                words: [
+                    { word: "犧牲", zh: "ㄒㄧ ㄕㄥ" },
+                    { word: "猶豫", zh: "ㄧㄡˊ ㄩˋ" },
+                    { word: "擁擠", zh: "ㄩㄥ ㄐㄧˇ" },
+                    { word: "燦爛", zh: "ㄘㄢˋ ㄌㄢˋ" },
+                    { word: "謹慎", zh: "ㄐㄧㄣˇ ㄕㄣˋ" },
+                    // 49. 皺巴巴，搖晃...
+                    { word: "皺巴巴", zh: "ㄓㄡˋ ㄅㄚ ㄅㄚ" },
+                    { word: "搖晃", zh: "ㄧㄠˊ ㄏㄨㄤˋ", type: 'special' },
+                    { word: "捉弄", zh: "ㄓㄨㄛ ㄋㄨㄥˋ" },
+                    { word: "真摯", zh: "ㄓㄣ ㄓˋ" },
+                    { word: "蝴蝶", zh: "ㄏㄨˊ ㄉㄧㄝˊ" },
+                    { word: "註定", zh: "ㄓㄨˋ ㄉㄧㄥˋ" },
+                    { word: "儲存", zh: "ㄔㄨˊ ㄘㄨㄣˊ" },
+
+                    // 50. 眼眶，固執...
+                    { word: "眼眶", zh: "ㄧㄢˇ ㄎㄨㄤ" },
+                    { word: "固執", zh: "ㄍㄨˋ ㄓˊ" },
+                    { word: "辯論", zh: "ㄅㄧㄢˋ ㄌㄨㄣˋ" },
+                    { word: "雙胞胎", zh: "ㄕㄨㄤ ㄅㄠ ㄊㄞ" },
+                    { word: "盼望", zh: "ㄆㄢˋ ㄨㄤˋ" },
+                    { word: "郵票", zh: "ㄧㄡˊ ㄆㄧㄠˋ" },
+                    { word: "暈倒", zh: "ㄩㄣ ㄉㄠˇ", type: 'special' },
+                    { word: "幼稚園", zh: "ㄧㄡˋ ㄓˋ ㄩㄢˊ" },
+                    { word: "慘白", zh: "ㄘㄢˇ ㄅㄞˊ" },
+                    { word: "憤慨", zh: "ㄈㄣˋ ㄎㄞˇ" },
+                    { word: "狠狠的", zh: "ㄏㄣˇ ㄏㄣˇ ㄉㄜ˙" },
+                    { word: "擔憂", zh: "ㄉㄢ ㄧㄡ", type: 'special' },
+                    { word: "鼻涕", zh: "ㄅㄧˊ ㄊㄧˋ" },
+                    { word: "慰問", zh: "ㄨㄟˋ ㄨㄣˋ" },
+                    { word: "寂寞", zh: "ㄐㄧˊ ㄇㄛˋ" },
+
+                    // 51. 杏樹，婆娑...
+                    { word: "杏樹", zh: "ㄒㄧㄥˋ ㄕㄨˋ" },
+                    { word: "婆娑", zh: "ㄆㄛˊ ㄙㄨㄛ" },
+                    { word: "鏗鏘", zh: "ㄎㄥ ㄑㄧㄤ" },
+                    { word: "撫慰", zh: "ㄈㄨˇ ㄨㄟˋ" },
+                    { word: "杏壇", zh: "ㄒㄧㄥˋ ㄊㄢˊ" },
+                    { word: "授徒", zh: "ㄕㄡˋ ㄊㄨˊ" },
+                    { word: "精煉", zh: "ㄐㄧㄥ ㄌㄧㄢˋ" },
+                    { word: "分辨", zh: "ㄈㄣ ㄅㄧㄢˋ" },
+                    { word: "警惕", zh: "ㄐㄧㄥˇ ㄊㄧˋ" },
+                    { word: "智慧", zh: "ㄓˋ ㄏㄨㄟˋ" },
+
+                    // 52. 奧妙，仿生學...
+                    { word: "奧妙", zh: "ㄠˋ ㄇㄧㄠˋ" },
+                    { word: "仿生學", zh: "ㄈㄤˇ ㄕㄥ ㄒㄩㄝˊ" },
+                    { word: "從容不迫", zh: "ㄘㄨㄥˊ ㄖㄨㄥˊ ㄅㄨˋ ㄆㄛˋ" },
+                    { word: "蚊子", zh: "ㄨㄣˊ ㄗ˙" },
+                    { word: "皮膚", zh: "ㄆㄧˊ ㄈㄨ" },
+                    { word: "鋸齒", zh: "ㄐㄩˋ ㄔˇ" },
+                    { word: "劃破", zh: "ㄏㄨㄚˊ ㄆㄛˋ", type: 'special' },
+                    { word: "擴張", zh: "ㄎㄨㄛˋ ㄓㄤ" },
+                    { word: "血液", zh: "ㄒㄧㄝˇ ㄧㄝˋ", type: 'special' },
+                    { word: "奈米", zh: "ㄋㄞˋ ㄇㄧˇ" },
+                    { word: "結構", zh: "ㄐㄧㄝˊ ㄍㄡˋ" },
+                    { word: "草原雕", zh: "ㄘㄠˇ ㄩㄢˊ ㄉㄧㄠ" },
+                    { word: "巨無霸", zh: "ㄐㄩˋ ㄨˊ ㄅㄚˋ" },
+
+                    // 53. 垂直，迫不及待...
+                    { word: "垂直", zh: "ㄔㄨㄟˊ ㄓˊ" },
+                    { word: "迫不及待", zh: "ㄆㄛˋ ㄅㄨˋ ㄐㄧˊ ㄉㄞˋ" },
+                    { word: "玉液瓊漿", zh: "ㄩˋ ㄧˋ ㄑㄩㄥˊ ㄐㄧㄤ" },
+                    { word: "無可奈何", zh: "ㄨˊ ㄎㄜˇ ㄋㄞˋ ㄏㄜˊ" },
+                    { word: "橫行霸道", zh: "ㄏㄥˊ ㄒㄧㄥˊ ㄅㄚˋ ㄉㄠˋ", type: 'special' },
+
+                    // 54. 施工，泥濘...
+                    { word: "施工", zh: "ㄕ ㄍㄨㄥ" },
+                    { word: "泥濘", zh: "ㄋㄧˊ ㄋㄧㄥˋ" },
+                    { word: "急躁", zh: "ㄐㄧˊ ㄗㄠˋ" },
+                    { word: "霎時", zh: "ㄕㄚˋ ㄕˊ" },
+                    { word: "樹幹", zh: "ㄕㄨˋ ㄍㄢˋ" },
+                    { word: "典型", zh: "ㄉㄧㄢˇ ㄒㄧㄥˊ" },
+                    { word: "道賀", zh: "ㄉㄠˋ ㄏㄜˋ" },
+                    { word: "遮陽", zh: "ㄓㄜ ㄧㄤˊ" },
+                    { word: "雋永", zh: "ㄐㄩㄢˋ ㄩㄥˇ" },
+                    { word: "踏實", zh: "ㄊㄚˋ ㄕˊ" },
+                    { word: "穩重", zh: "ㄨㄣˇ ㄓㄨㄥˋ" },
+                    { word: "依稀", zh: "ㄧ ㄒㄧ" },
+                    { word: "衣襟", zh: "ㄧ ㄐㄧㄣ" },
+                    { word: "杏仁酥", zh: "ㄒㄧㄥˋ ㄖㄣˊ ㄙㄨ" },
+                    { word: "庇護", zh: "ㄅㄧˋ ㄏㄨˋ" },
+
+                    // 55. 自嘲，詼諧...
+                    { word: "自嘲", zh: "ㄗˋ ㄔㄠˊ", type: 'special' },
+                    { word: "詼諧", zh: "ㄏㄨㄟ ㄒㄧㄝˊ" },
+                    { word: "僵持", zh: "ㄐㄧㄤ ㄔˊ" },
+                    { word: "調侃", zh: "ㄊㄧㄠˊ ㄎㄢˇ", type: 'special' },
+                    { word: "競選", zh: "ㄐㄧㄥˋ ㄒㄩㄢˇ" },
+                    { word: "哄堂大笑", zh: "ㄏㄨㄥ ㄊㄤˊ ㄉㄚˋ ㄒㄧㄠˋ", type: 'special' },
+                    { word: "批判", zh: "ㄆㄧ ㄆㄢˋ" },
+                    { word: "嘲諷", zh: "ㄔㄠˊ ㄈㄥˋ" },
+                    { word: "乞丐", zh: "ㄑㄧˇ ㄍㄞˋ" },
+                    { word: "貶低", zh: "ㄅㄧㄢˇ ㄉㄧ" },
+                    { word: "拿捏", zh: "ㄋㄚˊ ㄋㄧㄝ" },
+                    { word: "口吻", zh: "ㄎㄡˇ ㄨㄣˇ" },
+                    { word: "坦然", zh: "ㄊㄢˇ ㄖㄢˊ" },
+                    { word: "魅力", zh: "ㄇㄟˋ ㄌㄧˋ" },
+                    // 56. 阿姨，雕塑...
+                    { word: "阿姨", zh: "ㄚ ㄧˊ" },
+                    { word: "雕塑", zh: "ㄉㄧㄠ ㄙㄨˋ" },
+                    { word: "拓印", zh: "ㄊㄚˋ ㄧㄣˋ", type: 'special' },
+                    { word: "蕨類", zh: "ㄐㄩㄝˊ ㄌㄟˋ" },
+                    { word: "梅花鹿", zh: "ㄇㄟˊ ㄏㄨㄚ ㄌㄨˋ" },
+                    { word: "佇立", zh: "ㄓㄨˋ ㄌㄧˋ" },
+                    { word: "冷冽", zh: "ㄌㄥˇ ㄌㄧㄝˋ" },
+                    { word: "光澤", zh: "ㄍㄨㄤ ㄗㄜˊ" },
+                    { word: "花苞", zh: "ㄏㄨㄚ ㄅㄠ" },
+                    { word: "花團錦簇", zh: "ㄏㄨㄚ ㄊㄨㄢˊ ㄐㄧㄣˇ ㄘㄨˋ" },
+                    { word: "鄒族", zh: "ㄗㄡ ㄗㄨˊ" },
+                    { word: "眨眨眼", zh: "ㄓㄚˇ ㄓㄚˇ ㄧㄢˇ" },
+                    { word: "不鏽鋼", zh: "ㄅㄨˊ ㄒㄧㄡˋ ㄍㄤ" },
+                    { word: "意涵", zh: "ㄧˋ ㄏㄢˊ" },
+                    { word: "青銅", zh: "ㄑㄧㄥ ㄊㄨㄥˊ" },
+                    { word: "書籍", zh: "ㄕㄨ ㄐㄧˊ" },
+                    { word: "忽略", zh: "ㄏㄨ ㄌㄩㄝˋ" },
+
+                    // 57. 石墩，咧開...
+                    { word: "石墩", zh: "ㄕˊ ㄉㄨㄣ" },
+                    { word: "咧開", zh: "ㄌㄧㄝˇ ㄎㄞ", type: 'special' },
+                    { word: "靠攏", zh: "ㄎㄠˋ ㄌㄨㄥˇ" },
+                    { word: "名副其實", zh: "ㄇㄧㄥˊ ㄈㄨˋ ㄑㄧˊ ㄕˊ" },
+                    { word: "不羈", zh: "ㄅㄨˋ ㄐㄧ" },
+                    { word: "小伙子", zh: "ㄒㄧㄠˇ ㄏㄨㄛˇ ㄗ˙" },
+                    { word: "紙鈔", zh: "ㄓˇ ㄔㄠ" },
+                    { word: "錢幣", zh: "ㄑㄧㄢˊ ㄅㄧˋ" },
+                    { word: "喇叭", zh: "ㄌㄚˇ ㄅㄚ" },
+                    { word: "儼然", zh: "ㄧㄢˇ ㄖㄢˊ" },
+                    { word: "車廂", zh: "ㄔㄜ ㄒㄧㄤ" },
+                    { word: "弦樂", zh: "ㄒㄧㄢˊ ㄩㄝˋ" },
+                    { word: "規矩", zh: "ㄍㄨㄟ ㄐㄩˇ" },
+                    { word: "稱羨", zh: "ㄔㄥ ㄒㄧㄢˋ", type: 'special' },
+
+                    // 58. 丫鬟，生涯...
+                    { word: "丫鬟", zh: "ㄧㄚ ㄏㄨㄢˊ" },
+                    { word: "生涯", zh: "ㄕㄥ ㄧㄚˊ" },
+                    { word: "劈腿", zh: "ㄆㄧ ㄊㄨㄟˇ", type: 'special' },
+                    { word: "邁向", zh: "ㄇㄞˋ ㄒㄧㄤˋ" },
+                    { word: "獅子王", zh: "ㄕ ㄗ˙ ㄨㄤˊ" },
+                    { word: "丑角", zh: "ㄔㄡˇ ㄐㄧㄠˇ", type: 'special' },
+                    { word: "甘草人物", zh: "ㄍㄢ ㄘㄠˇ ㄖㄣˊ ㄨˋ" },
+                    { word: "市井小民", zh: "ㄕˋ ㄐㄧㄥˇ ㄒㄧㄠˇ ㄇㄧㄣˊ" },
+                    { word: "圖騰", zh: "ㄊㄨˊ ㄊㄥˊ" },
+                    { word: "元素", zh: "ㄩㄢˊ ㄙㄨˋ" },
+                    { word: "絢麗", zh: "ㄒㄩㄢˋ ㄌㄧˋ" },
+                    { word: "水柱", zh: "ㄕㄨㄟˇ ㄓㄨˋ" },
+                    { word: "吊著", zh: "ㄉㄧㄠˋ ㄓㄜ˙", type: 'special' },
+                    { word: "尤其", zh: "ㄧㄡˊ ㄑㄧˊ" },
+
+                    // 59. 暢談，菊花...
+                    { word: "暢談", zh: "ㄔㄤˋ ㄊㄢˊ" },
+                    { word: "菊花", zh: "ㄐㄩˊ ㄏㄨㄚ" },
+                    { word: "晒穀場", zh: "ㄕㄞˋ ㄍㄨˇ ㄔㄤˊ", type: 'special' },
+                    { word: "農曆", zh: "ㄋㄨㄥˊ ㄌㄧˋ" },
+                    { word: "連綿", zh: "ㄌㄧㄢˊ ㄇㄧㄢˊ" },
+                    { word: "殷勤", zh: "ㄧㄣ ㄑㄧㄣˊ", type: 'special' },
+                    { word: "樸實", zh: "ㄆㄨˊ ㄕˊ" },
+
+                    // 60. 糟蹋，哀愁...
+                    { word: "糟蹋", zh: "ㄗㄠ ㄊㄚˋ" },
+                    { word: "哀愁", zh: "ㄞ ㄔㄡˊ" },
+                    { word: "岩岸", zh: "ㄧㄢˊ ㄢˋ" },
+                    { word: "洶湧", zh: "ㄒㄩㄥ ㄩㄥˇ" },
+                    { word: "瑣碎", zh: "ㄙㄨㄛˇ ㄙㄨㄟˋ" },
+                    { word: "石礫", zh: "ㄕˊ ㄌㄧˋ" },
+                    { word: "豆子", zh: "ㄉㄡˋ ㄗ˙" },
+                    { word: "鹽分", zh: "ㄧㄢˊ ㄈㄣˋ", type: 'special' },
+                    { word: "叨叨絮絮", zh: "ㄉㄠ ㄉㄠ ㄒㄩˋ ㄒㄩˋ", type: 'special' },
+                    { word: "泣訴", zh: "ㄑㄧˋ ㄙㄨˋ" },
+                    { word: "臉頰", zh: "ㄌㄧㄢˇ ㄐㄧㄚˊ" },
+                    { word: "挽回", zh: "ㄨㄢˇ ㄏㄨㄟˊ" },
+
+                    // 61. 頭銜，收割...
+                    { word: "頭銜", zh: "ㄊㄡˊ ㄒㄧㄢˊ" },
+                    { word: "收割", zh: "ㄕㄡ ㄍㄜ" },
+                    { word: "辛苦", zh: "ㄒㄧㄣ ㄎㄨˇ" },
+                    { word: "菜販", zh: "ㄘㄞˋ ㄈㄢˋ" },
+                    { word: "確鑿", zh: "ㄑㄩㄝˋ ㄗㄠˊ" },
+                    { word: "傢伙", zh: "ㄐㄧㄚ ㄏㄨㄛ˙", type: 'special' },
+                    { word: "反駁", zh: "ㄈㄢˇ ㄅㄛˊ" },
+                    { word: "誣告", zh: "ㄨ ㄍㄠˋ" },
+                    { word: "監牢", zh: "ㄐㄧㄢ ㄌㄠˊ", type: 'special' },
+                    { word: "絲毫", zh: "ㄙ ㄏㄠˊ" }
+                ]
+            }
+        };
+
+        const keyMap = {
+            '1': 'ㄅ', 'q': 'ㄆ', 'a': 'ㄇ', 'z': 'ㄈ',
+            '2': 'ㄉ', 'w': 'ㄊ', 's': 'ㄋ', 'x': 'ㄌ',
+            '3': 'ˇ', 'e': 'ㄍ', 'd': 'ㄎ', 'c': 'ㄏ',
+            '4': 'ˋ', 'r': 'ㄐ', 'f': 'ㄑ', 'v': 'ㄒ',
+            '5': 'ㄓ', 't': 'ㄔ', 'g': 'ㄕ', 'b': 'ㄖ',
+            '6': 'ˊ', 'y': 'ㄗ', 'h': 'ㄘ', 'n': 'ㄙ',
+            '7': '˙', 'u': 'ㄧ', 'j': 'ㄨ', 'm': 'ㄩ',
+            '8': 'ㄚ', 'i': 'ㄛ', 'k': 'ㄜ', ',': 'ㄝ',
+            '9': 'ㄞ', 'o': 'ㄟ', 'l': 'ㄠ', '.': 'ㄡ',
+            '0': 'ㄢ', 'p': 'ㄣ', ';': 'ㄤ', '/': 'ㄥ',
+            '-': 'ㄦ', ' ': ' '
+        };
+
+        let selectedGrade = 0;
+        let gameMode = '';
+        let currentWordList = [];
+        let currentWordObj = null;
+        let currentTargetString = "";
+        let charIndex = 0;
+
+        // === 【新增】詞語池控制變數 ===
+        let availableWords = []; // 用來放當前還沒出過的詞
+        let idiomCount = 0;      // 計算這場遊戲已經出了幾個四字成語
+        // ==========================
+
+        let practiceCount = 0;
+        let practiceTimer = 0;
+        let practiceInterval = null;
+
+        let bossWordsCompleted = 0;
+        let bossLives = 3;
+        let monsterInterval = null;
+        let monsterPosition = 0;
+        let monsterSpeed = 0.2;
+        let bossMistakes = 0;
+        let comboCount = 0;
+        let monsterBaseX = 50;
+
+        function init() {
+            createStars();
+        }
+
+        function createStars() {
+            const bg = document.getElementById('boss-screen');
+            for (let i = 0; i < 50; i++) {
+                let star = document.createElement('div');
+                star.className = 'star';
+                star.style.width = Math.random() * 3 + 'px';
+                star.style.height = star.style.width;
+                star.style.left = Math.random() * 100 + '%';
+                star.style.top = Math.random() * 100 + '%';
+                star.style.animationDuration = Math.random() * 2 + 1 + 's';
+                bg.appendChild(star);
+            }
+        }
+
+        function selectGrade(g) {
+            selectedGrade = g;
+            document.querySelectorAll('.grade-btn').forEach(b => b.classList.remove('selected'));
+            document.querySelectorAll('.grade-btn')[g - 1].classList.add('selected');
+            document.getElementById('step2-title').style.opacity = '1';
+            const actions = document.getElementById('action-buttons');
+            actions.style.opacity = '1';
+            actions.style.pointerEvents = 'auto';
+            document.getElementById('current-setting').innerText = `${g} 年級`;
+        }
+
+        function goHome() {
+            stopGame();
+            document.getElementById('menu-screen').style.display = 'block';
+            document.getElementById('practice-screen').style.display = 'none';
+            document.getElementById('boss-screen').style.display = 'none';
+            document.getElementById('modal-overlay').style.display = 'none';
+        }
+
+        function startGame(mode) {
+            if (!selectedGrade) return;
+            gameMode = mode;
+            currentWordList = gradeLibrary[selectedGrade].words;
+
+            document.getElementById('menu-screen').style.display = 'none';
+
+            if (mode.startsWith('practice')) {
+                setupPractice();
+            } else if (mode === 'boss') {
+                setupBoss();
+            }
+        }
+
+        function stopGame() {
+            clearInterval(practiceInterval);
+            clearInterval(monsterInterval);
+            document.getElementById('monster-container').innerHTML = '';
+        }
+
+        function getTypingTarget(wordObj, mode) {
+            let target = "";
+            const tones = ['ˊ', 'ˇ', 'ˋ', '˙'];
+
+            const syllables = Array.isArray(wordObj.zh) ? wordObj.zh : wordObj.zh.split(' ');
+
+            syllables.forEach(syllable => {
+                let hasToneMark = false;
+                let base = "";
+                let tone = "";
+
+                for (let char of syllable) {
+                    if (tones.includes(char)) {
+                        hasToneMark = true;
+                        tone = char;
+                    } else {
+                        base += char;
+                    }
+                }
+
+                if (mode === 'practice-basic') {
+                    target += base;
+                } else {
+                    target += base;
+                    if (hasToneMark) {
+                        target += tone;
+                    } else {
+                        target += " ";
+                    }
+                }
+            });
+            return target;
+        }
+
+        function setupPractice() {
+            document.getElementById('practice-screen').style.display = 'block';
+            document.getElementById('practice-grade-tag').innerText = `${selectedGrade} 年級`;
+            const modeText = gameMode === 'practice-basic' ? '注音練習' : '音調練習';
+            document.getElementById('practice-mode-tag').innerText = modeText;
+
+            practiceCount = 0;
+            practiceTimer = 0;
+            updatePracticeUI();
+
+            if (practiceInterval) clearInterval(practiceInterval);
+            practiceInterval = setInterval(() => {
+                practiceTimer++;
+                document.getElementById('practice-timer').innerText = practiceTimer;
+            }, 1000);
+
+            nextPracticeWord();
+        }
+
+        function nextPracticeWord() {
+            if (practiceCount >= 10) {
+                let stars = "";
+                if (practiceTimer <= 50) stars = "⭐⭐⭐";
+                else if (practiceTimer <= 100) stars = "⭐⭐";
+                else stars = "⭐";
+
+                showModal("練習完成！", `共花費 ${practiceTimer} 秒\n評分：${stars}`);
+                clearInterval(practiceInterval);
+                return;
+            }
+
+            currentWordObj = currentWordList[Math.floor(Math.random() * currentWordList.length)];
+            currentTargetString = getTypingTarget(currentWordObj, gameMode);
+            charIndex = 0;
+
+            document.getElementById('practice-word-char').innerText = currentWordObj.word;
+
+            const hintExtra = gameMode === 'practice-basic' ? '(僅符號)' : '(含聲調/空白鍵)';
+            document.getElementById('hint-text').innerHTML = `請輸入注音 ${hintExtra}`;
+
+            renderPracticeWord();
+            updateKeyHint();
+        }
+
+        function renderPracticeWord() {
+            const display = document.getElementById('word-display');
+            display.innerHTML = '';
+
+            currentTargetString.split('').forEach((c, i) => {
+                const span = document.createElement('span');
+                span.innerText = c;
+                let className = 'char';
+
+                if (c === ' ') {
+                    className += ' space-char';
+                    span.innerText = '';
+                }
+
+                if (i < charIndex) className += ' correct';
+                else if (i === charIndex) className += ' active';
+
+                span.className = className;
+                display.appendChild(span);
+            });
+        }
+
+        function updatePracticeUI() {
+            document.getElementById('practice-progress').innerText = `${practiceCount}/10`;
+        }
+
+        function setupBoss() {
+            document.getElementById('boss-screen').style.display = 'block';
+            bossWordsCompleted = 0;
+            bossLives = 3;
+            monsterSpeed = 0.15;
+
+            // === 【新增】初始化詞語池與計數器 ===
+            // 複製一份當前年級的詞彙清單到 availableWords，避免影響原始資料
+            availableWords = [...currentWordList];
+            idiomCount = 0;
+            // =================================
+
+            comboCount = 0;
+            updateComboUI();
+
+            updateBossHUD();
+            spawnMonster();
+        }
+
+        function updateBossHUD() {
+            let hearts = "";
+            for (let i = 0; i < bossLives; i++) hearts += "❤️";
+            for (let i = bossLives; i < 3; i++) hearts += "🖤";
+            document.getElementById('boss-lives').innerText = hearts;
+            document.getElementById('boss-progress-text').innerText = `${bossWordsCompleted}/10`;
+        }
+
+        function updateComboUI() {
+            const el = document.getElementById('combo-count');
+            const row = document.getElementById('combo-row');
+            el.innerText = comboCount;
+
+            if (comboCount > 1) {
+                row.style.opacity = 1;
+                el.style.animation = 'none';
+                el.offsetHeight; /* trigger reflow */
+                el.style.animation = 'combo-pulse 0.2s';
+            } else {
+                row.style.opacity = (comboCount > 0) ? 1 : 0;
+            }
+        }
+
+
+        function spawnMonster() {
+            // 1. 檢查遊戲結束條件
+            if (bossWordsCompleted >= 10) {
+                showModal("任務完成！", "你成功守護了銀河系！");
+                stopGame();
+                return;
+            }
+
+            if (bossLives <= 0) {
+                showModal("任務失敗", "飛機被怪獸摧毀了...");
+                stopGame();
+                return;
+            }
+
+            // === 【修改】進階選詞邏輯 ===
+
+            // 步驟 A: 篩選候選詞 (Candidate Selection)
+            // 規則：
+            // 1. 詞彙必須在 availableWords (可用詞庫) 裡面
+            // 2. 如果成語已經出現 3 次 (idiomCount >= 3)，則排除長度為 4 的詞
+            let candidates = availableWords.filter(item => {
+                if (idiomCount >= 3 && item.word.length === 4) return false;
+                return true;
+            });
+
+            // 步驟 B: 處理無詞可用的情況 (Fallback)
+            // 如果因為詞庫太少(例如該年級只有5個詞，但關卡有10關)導致詞用光了，
+            // 或者只剩下成語但成語額度滿了，我們需要重新補充詞庫 (Reshuffle)
+            if (candidates.length === 0) {
+                // 如果可用詞庫真的空了，重新從總表複製一份
+                if (availableWords.length === 0) {
+                    availableWords = [...currentWordList];
+                }
+
+                // 重新篩選一次
+                candidates = availableWords.filter(item => {
+                    if (idiomCount >= 3 && item.word.length === 4) return false;
+                    return true;
+                });
+
+                // 極端防護：如果篩選後還是空的（例如整個詞庫全是成語且額度滿了），
+                // 為了不讓遊戲卡住，只好暫時忽略成語限制，將所有剩餘詞加入候選
+                if (candidates.length === 0) {
+                    candidates = [...availableWords];
+                }
+            }
+
+            // 步驟 C: 從候選名單中隨機抽取一個
+            const randomIndex = Math.floor(Math.random() * candidates.length);
+            currentWordObj = candidates[randomIndex];
+
+            // 步驟 D: 更新狀態
+            // D-1: 將選中的詞從 availableWords 中移除，確保下次不會重複 (除非詞庫用完重置)
+            const indexInPool = availableWords.indexOf(currentWordObj);
+            if (indexInPool > -1) {
+                availableWords.splice(indexInPool, 1);
+            }
+
+            // D-2: 如果是四字詞，增加成語計數
+            if (currentWordObj.word.length === 4) {
+                idiomCount++;
+            }
+
+            // === 選詞邏輯結束，下方維持原有遊戲邏輯 ===
+
+            currentTargetString = getTypingTarget(currentWordObj, 'practice-adv');
+            charIndex = 0;
+            monsterPosition = -15;
+
+            bossMistakes = 0;
+
+            monsterBaseX = 25 + Math.random() * 50;
+
+            const container = document.getElementById('monster-container');
+            container.innerHTML = '';
+
+            const monster = document.createElement('div');
+            monster.className = 'monster';
+            monster.id = 'active-monster';
+            monster.style.top = monsterPosition + '%';
+            monster.style.left = monsterBaseX + '%';
+
+            const isSpecial = currentWordObj.type === 'special';
+            const imageSrc = isSpecial ? monsterImgSpecial : monsterImgNormal;
+
+            let html = `
+    <div class="monster-visual-img-container">
+        <img src="${imageSrc}" class="monster-img-element">
+        <div class="monster-belly-overlay">${currentWordObj.word}</div>
+    </div>
+    <div class="monster-zhuyin" id="monster-zhuyin-display"></div>
+    <div class="monster-hp-bar"><div class="monster-hp-fill" id="hp-bar"></div></div>
+    `;
+
+            monster.innerHTML = html;
+            container.appendChild(monster);
+
+            const ship = document.getElementById('player-ship');
+            ship.style.left = '50%';
+            ship.style.transform = 'translateX(-50%) rotate(-45deg)';
+
+            if (monsterInterval) clearInterval(monsterInterval);
+            monsterInterval = setInterval(moveMonster, 50);
+        }
+
+        function moveMonster() {
+            monsterPosition += monsterSpeed;
+            const monster = document.getElementById('active-monster');
+            if (monster) {
+                monster.style.top = monsterPosition + '%';
+
+                const sway = Math.sin(monsterPosition * 0.15) * 15;
+                monster.style.left = (monsterBaseX + sway) + '%';
+
+                if (monsterPosition > 80) {
+                    playerHit();
+                }
+            }
+        }
+
+        function playerHit() {
+            clearInterval(monsterInterval);
+            bossLives--;
+            updateBossHUD();
+
+            comboCount = 0;
+            updateComboUI();
+
+            const screen = document.getElementById('boss-screen');
+            screen.style.animation = 'shake-screen 0.5s';
+            setTimeout(() => screen.style.animation = '', 500);
+
+            const monster = document.getElementById('active-monster');
+            if (monster) monster.remove();
+
+            setTimeout(() => {
+                if (bossLives > 0) spawnMonster();
+                else updateBossHUD(), showModal("任務失敗", "你的飛機墜毀了！");
+            }, 1000);
+        }
+
+        function damageMonster() {
+            // 發射導航飛彈
+            shootHomingLaser();
+
+            charIndex++;
+
+            const total = currentTargetString.length;
+            const pct = ((total - charIndex) / total) * 100;
+            document.getElementById('hp-bar').style.width = pct + '%';
+
+            renderBossZhuyin();
+
+            if (charIndex >= total) {
+                killMonster();
+            }
+        }
+
+        function killMonster() {
+            clearInterval(monsterInterval);
+            bossWordsCompleted++;
+            updateBossHUD();
+
+            monsterSpeed += 0.02;
+
+            const monster = document.getElementById('active-monster');
+            const rect = monster.getBoundingClientRect();
+
+            const boom = document.createElement('div');
+            boom.innerText = '💥';
+            boom.className = 'explosion';
+            boom.style.left = rect.left + 'px';
+            boom.style.top = rect.top + 'px';
+            document.body.appendChild(boom);
+
+            monster.remove();
+
+            setTimeout(() => boom.remove(), 500);
+            setTimeout(() => spawnMonster(), 800);
+        }
+
+        // ==========================================
+        //  【新功能】 導航飛彈邏輯
+        // ==========================================
+        function shootHomingLaser() {
+            const ship = document.getElementById('player-ship');
+            const monster = document.getElementById('active-monster');
+            const screen = document.getElementById('boss-screen');
+
+            // 飛機震動效果
+            const shipLeftStyle = parseFloat(ship.style.left) || 50;
+            ship.style.left = (shipLeftStyle + (Math.random() * 2 - 1)) + '%';
+
+            // 1. 取得座標系統
+            const screenRect = screen.getBoundingClientRect();
+            const shipRect = ship.getBoundingClientRect();
+
+            // 飛機中心點
+            const shipCenterX = shipRect.left + shipRect.width / 2 - screenRect.left;
+            const shipCenterY = shipRect.top + shipRect.height / 2 - screenRect.top;
+
+            // 2. 計算目標點
+            let targetX, targetY;
+
+            if (monster) {
+                const monsterRect = monster.getBoundingClientRect();
+                // 瞄準怪獸中心
+                targetX = (monsterRect.left + monsterRect.width / 2) - screenRect.left;
+                targetY = (monsterRect.top + monsterRect.height / 2) - screenRect.top;
+            } else {
+                // 沒怪獸時往正上方飛
+                targetX = shipCenterX;
+                targetY = -200;
+            }
+
+            // 3. 計算角度
+            const dx = targetX - shipCenterX;
+            const dy = targetY - shipCenterY;
+            const angleRad = Math.atan2(dy, dx);
+            const angleDeg = angleRad * (180 / Math.PI) + 90;
+
+            // 【新增】轉動飛機面向怪獸
+            // 飛機預設角度是 -45deg (右上)，所以要讓它看起來像指向目標，需要修正角度
+            // 公式：目標角度(angleDeg) - 45
+            const shipRotation = angleDeg - 45;
+            ship.style.transform = `translateX(-50%) rotate(${shipRotation}deg)`;
+
+            // 【新增】計算機頭位置 (作為飛彈發射點)
+            // 飛機半徑約為 40px (字體 80px 的一半)
+            const radius = 40;
+            const startX = shipCenterX + Math.cos(angleRad) * radius;
+            const startY = shipCenterY + Math.sin(angleRad) * radius;
+
+            // 5. 根據 Combo 決定飛彈數量與偏移
+            let lasersConfig = [];
+
+            if (comboCount >= 20) {
+                lasersConfig.push({ type: 'mega', offsetDeg: 0 });
+                lasersConfig.push({ type: 'mega', offsetDeg: -15 });
+                lasersConfig.push({ type: 'mega', offsetDeg: 15 });
+            } else if (comboCount >= 10) {
+                lasersConfig.push({ type: 'mega', offsetDeg: 0 });
+            } else if (comboCount >= 5) {
+                lasersConfig.push({ type: 'multi', offsetDeg: 0 });
+                lasersConfig.push({ type: 'multi', offsetDeg: -15 });
+                lasersConfig.push({ type: 'multi', offsetDeg: 15 });
+            } else {
+                lasersConfig.push({ type: '', offsetDeg: 0 });
+            }
+
+            // 6. 發射所有飛彈
+            lasersConfig.forEach(config => {
+                // 將基本追蹤角度加上散射偏移
+                createMovingLaser(screen, startX, startY, angleDeg + config.offsetDeg, config.type);
+            });
+        }
+
+        function createMovingLaser(parent, x, y, angleDeg, type) {
+            const laser = document.createElement('div');
+            laser.className = 'laser';
+            if (type) laser.classList.add(type);
+
+            // 設定初始位置與角度
+            laser.style.left = x + 'px';
+            laser.style.top = y + 'px';
+            // translate(-50%, -100%) 讓元素的"底部中心"對齊 (x,y)
+            laser.style.transform = `translate(-50%, -100%) rotate(${angleDeg}deg)`;
+
+            parent.appendChild(laser);
+
+            // 計算終點 (往該角度飛出螢幕或撞擊點，這裡設定飛 1000px 遠)
+            const distance = 1000;
+            // 角度轉回數學弧度計算向量 (記得扣掉原本補償的 90 度)
+            const rad = (angleDeg - 90) * (Math.PI / 180);
+            const destX = Math.cos(rad) * distance;
+            const destY = Math.sin(rad) * distance;
+
+            // 使用 Web Animations API 產生流暢動畫
+            const animation = laser.animate([
+                { transform: `translate(-50%, -100%) rotate(${angleDeg}deg)` },
+                { transform: `translate(calc(-50% + ${destX}px), calc(-100% + ${destY}px)) rotate(${angleDeg}deg)` }
+            ], {
+                duration: 400, // 飛行時間
+                easing: 'linear',
+                fill: 'forwards'
+            });
+
+            // 動畫結束後移除 DOM
+            animation.onfinish = () => {
+                if (laser.parentNode) laser.remove();
+            };
+        }
+
+        function renderBossZhuyin() {
+            const display = document.getElementById('monster-zhuyin-display');
+            if (!display) return;
+
+            if (bossMistakes < 2) {
+                display.style.display = 'none';
+                return;
+            }
+
+            display.style.display = 'flex';
+
+            if (display.innerHTML === '') {
+                currentTargetString.split('').forEach((c, i) => {
+                    const span = document.createElement('span');
+                    span.innerText = c;
+                    let className = 'char';
+
+                    if (c === ' ') {
+                        className += ' space-char';
+                        span.innerText = '';
+                    }
+                    span.className = className;
+                    display.appendChild(span);
+                });
+            }
+
+            const spans = display.querySelectorAll('.char');
+            spans.forEach((span, i) => {
+                span.classList.remove('correct', 'active', 'wrong');
+                if (i < charIndex) span.classList.add('correct');
+                else if (i === charIndex) span.classList.add('active');
+            });
+        }
+
+        window.onkeydown = function (e) {
+            if (e.key.length > 1 && e.key !== 'Enter' && e.key !== 'Space') return;
+
+            const key = e.key.toLowerCase();
+            let targetChar = '';
+
+            if (gameMode.startsWith('practice') || gameMode === 'boss') {
+                if (!currentTargetString) return;
+                targetChar = currentTargetString[charIndex];
+            }
+
+            let isCorrect = false;
+            if (keyMap[key] === targetChar) isCorrect = true;
+
+            if (isCorrect) {
+                if (gameMode.startsWith('practice')) {
+                    charIndex++;
+                    renderPracticeWord();
+                    updateKeyHint();
+
+                    if (charIndex >= currentTargetString.length) {
+                        practiceCount++;
+                        updatePracticeUI();
+                        setTimeout(nextPracticeWord, 200);
+                    }
+                } else if (gameMode === 'boss') {
+                    comboCount++;
+                    updateComboUI();
+                    damageMonster();
+                }
+            } else {
+                if (gameMode.startsWith('practice')) {
+                    const chars = document.querySelectorAll('.char');
+                    if (chars[charIndex]) {
+                        chars[charIndex].classList.add('wrong');
+                        setTimeout(() => chars[charIndex].classList.remove('wrong'), 300);
+                    }
+                } else if (gameMode === 'boss') {
+                    comboCount = 0;
+                    updateComboUI();
+
+                    bossMistakes++;
+                    if (bossMistakes >= 2) {
+                        renderBossZhuyin();
+                    }
+                }
+            }
+        };
+
+        function updateKeyHint() {
+            if (!currentTargetString || charIndex >= currentTargetString.length) return;
+            const target = currentTargetString[charIndex];
+
+            let displayKey = target;
+            let keyDesc = "";
+
+            if (target === ' ') {
+                displayKey = "空白鍵";
+                keyDesc = "Space (第一聲)";
+            } else {
+                for (let k in keyMap) {
+                    if (keyMap[k] === target) {
+                        keyDesc = k.toUpperCase();
+                        if (k === '3') keyDesc = '3 (三聲)';
+                        if (k === '4') keyDesc = '4 (四聲)';
+                        if (k === '6') keyDesc = '6 (二聲)';
+                        if (k === '7') keyDesc = '7 (輕聲)';
+                        break;
+                    }
+                }
+            }
+            document.getElementById('target-key').innerHTML = `<span class="key-cap">${displayKey}</span> 按鍵 <span class="key-cap">${keyDesc}</span>`;
+        }
+
+        function showModal(title, desc) {
+            document.getElementById('modal-title').innerText = title;
+            document.getElementById('modal-desc').innerText = desc;
+            document.getElementById('modal-overlay').style.display = 'flex';
+        }
+
+        init();
+
+    </script>
+</body>
+
+</html>

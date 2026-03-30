@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>國小自然：小小電路實驗室</title>
+    
+    <!-- 引入 React 和 ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <!-- 引入 Babel 用於瀏覽器內解析 JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- 預先載入字型 -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* 基本頁面設定 */
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #ecfeff;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        // 1. 設定 React Hooks
+        const { useState, useEffect } = React;
+
+        // 2. 樣式定義 (包含新增的亮度特效與動畫)
+        const styles = `
+            .app-container {
+                font-family: 'Noto Sans TC', sans-serif;
+                background-color: #ecfeff;
+                min-height: 100vh;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                
+                /* --- 手機平板優化代碼 --- */
+                touch-action: manipulation;       /* 優化點擊延遲 */
+                -webkit-tap-highlight-color: transparent; /* 移除點擊時的藍/灰色塊 */
+                user-select: none;                /* 防止長按選取文字 */
+                -webkit-user-select: none;
+            }
+
+            /* 增強的光暈效果 */
+            .glow {
+                filter: drop-shadow(0 0 25px #facc15);
+                transition: all 0.5s ease-out;
+            }
+            
+            .glow-dim {
+                filter: drop-shadow(0 0 5px #facc15);
+                transition: all 0.5s ease-out;
+            }
+
+            .bulb-off {
+                fill: #f1f5f9;
+                stroke: #94a3b8;
+            }
+
+            .bulb-on {
+                fill: #fde047;
+                stroke: #eab308;
+            }
+            
+            /* 新增：變暗時的燈泡顏色 (淡黃色) */
+            .bulb-dim {
+                fill: #fef9c3; 
+                stroke: #eab308;
+            }
+
+            .wire {
+                stroke: #475569;
+                stroke-width: 6;
+                fill: none;
+                stroke-linecap: round;
+                stroke-linejoin: round;
+                filter: drop-shadow(1px 1px 0px rgba(0,0,0,0.1));
+            }
+
+            .clickable-area {
+                cursor: pointer;
+                fill: rgba(255, 0, 0, 0.0);
+                transition: fill 0.2s;
+            }
+            
+            .clickable-area:hover {
+                fill: rgba(255, 0, 0, 0.1);
+            }
+
+            .error-circle {
+                /* animation: ping 1s cubic-bezier(0, 0, 0.2, 1) infinite; */
+            }
+            
+            @keyframes ping {
+                75%, 100% {
+                    transform: scale(1.5);
+                    opacity: 0;
+                }
+            }
+
+            .bounce-hover:hover {
+                transform: translateY(-2px);
+            }
+            .bounce-active:active {
+                transform: scale(0.95);
+            }
+
+            @keyframes fadeIn {
+                from { opacity: 0; transform: translateY(10px); }
+                to { opacity: 1; transform: translateY(0); }
+            }
+            .animate-fade-in {
+                animation: fadeIn 0.5s ease-out forwards;
+            }
+            
+            /* 修正後的動畫：
+               由小變大 (scale 0.8 -> 1.2)
+               鎖定中心點 (transform-box: fill-box)
+            */
+            @keyframes pulse-grow {
+                0% { opacity: 0.6; transform: scale(0.8); }
+                50% { opacity: 1; transform: scale(1.2); }
+                100% { opacity: 0.6; transform: scale(0.8); }
+            }
+            .pulse-ray {
+                transform-box: fill-box;    /* 關鍵：鎖定 SVG 物件的邊框中心 */
+                transform-origin: center;   /* 關鍵：以中心點旋轉縮放 */
+                animation: pulse-grow 1.5s infinite ease-in-out;
+            }
+        `;
+
+        // --- Shared Components (Cartoon Style) ---
+
+        // 增強版燈泡組件
+        const Bulb = ({ x, y, isOn, brightness = 1, scale = 1 }) => {
+            let bulbFillClass = "bulb-off";
+            let opacity = 0;
+            
+            // 光芒參數
+            const rayStart = -50; 
+            const rayLength = 20;
+            const rayEnd = rayStart - rayLength;
+
+            if (isOn) {
+                if (brightness > 1) {
+                    bulbFillClass = "bulb-on";
+                    opacity = 0.8; // 超亮
+                } else if (brightness === 1) {
+                    bulbFillClass = "bulb-on";
+                    opacity = 0.5; // 正常
+                } else {
+                    bulbFillClass = "bulb-dim";
+                    opacity = 0.2; // 暗
+                }
+            }
+
+            return (
+                <g transform={`translate(${x}, ${y}) scale(${scale})`}>
+                    
+                    {/* 超亮時的光芒 (Rays) */}
+                    {isOn && brightness > 1.2 && (
+                        <g className="pulse-ray">
+                            {[0, 45, 90, 135, 180, 225, 270, 315].map((deg, i) => (
+                                <line 
+                                    key={i} 
+                                    x1="0" 
+                                    y1={rayStart} 
+                                    x2="0" 
+                                    y2={rayEnd} 
+                                    stroke="#fbbf24" 
+                                    strokeWidth="4" 
+                                    strokeLinecap="round" 
+                                    transform={`rotate(${deg})`} 
+                                />
+                            ))}
+                        </g>
+                    )}
+
+                    {/* 光暈 Glow */}
+                    {isOn && (
+                        <circle cx="0" cy="0" r={35 + (brightness * 10)} fill="#fef08a" fillOpacity={opacity} style={{filter: 'blur(10px)', transition: 'all 0.5s'}} />
+                    )}
+
+                    {/* 燈泡主體 */}
+                    <circle cx="0" cy="0" r="24" className={bulbFillClass} strokeWidth="3" style={{transition: 'fill 0.5s'}} />
+                    
+                    {/* 燈泡細節 */}
+                    <path d="M -12 -12 Q -6 -18 0 -12" stroke="white" strokeWidth="3" fill="none" opacity="0.6" strokeLinecap="round" />
+                    <path d="M-8 0 Q 0 -6 8 0" stroke={isOn ? "#fef08a" : "#cbd5e1"} strokeWidth="3" fill="none" strokeLinecap="round" />
+                    <rect x="-12" y="20" width="24" height="8" fill="#94a3b8" stroke="#64748b" strokeWidth="2" rx="2" />
+                    <rect x="-10" y="28" width="20" height="6" fill="#64748b" stroke="#475569" strokeWidth="2" rx="2" />
+                    <path d="M-4 36 Q0 40 4 36" fill="#475569" stroke="#334155" strokeWidth="2" />
+                </g>
+            );
+        };
+
+        const Battery = ({ x, y, rotation = 0, scale = 1 }) => {
+            return (
+                <g transform={`translate(${x}, ${y}) rotate(${rotation}) scale(${scale})`}>
+                    <path d="M 30 -10 L 38 -10 C 42 -10 42 10 38 10 L 30 10 Z" fill="#64748b" stroke="#475569" strokeWidth="3" />
+                    <rect x="-35" y="-22" width="70" height="44" fill="#facc15" stroke="#ca8a04" strokeWidth="3" rx="8" />
+                    <rect x="-28" y="-14" width="6" height="28" fill="rgba(255,255,255,0.4)" rx="3" />
+                    <path 
+                        d="M -2 -12 L 8 -12 L 2 0 L 10 0 L -4 14 L 0 2 L -8 2 Z" 
+                        fill="#ef4444" 
+                        stroke="#b91c1c" 
+                        strokeWidth="2"
+                        strokeLinejoin="round"
+                        transform="translate(2, 0)" 
+                        style={{ filter: 'drop-shadow(1px 1px 0px rgba(0,0,0,0.1))' }}
+                    />
+                    <text x="25" y="5" fill="#ca8a04" fontSize="14" fontWeight="bold" opacity="0.6">+</text>
+                    <text x="-28" y="5" fill="#ca8a04" fontSize="14" fontWeight="bold" opacity="0.6">-</text>
+                </g>
+            );
+        };
+
+        // --- Visual Meters ---
+        
+        const BatteryGauge = ({ level }) => {
+            const getFillProps = () => {
+                if (level === 3) return { width: 50, color: '#22c55e' }; 
+                if (level === 2) return { width: 30, color: '#eab308' }; 
+                return { width: 10, color: '#ef4444' }; 
+            };
+            
+            const { width, color } = getFillProps();
+
+            return (
+                <svg width="64" height="24" viewBox="0 0 64 24">
+                    <rect x="2" y="2" width="54" height="20" rx="3" fill="white" stroke="#6b7280" strokeWidth="2" />
+                    <rect x="58" y="7" width="4" height="10" rx="1" fill="#6b7280" />
+                    <rect x="5" y="5" width={width} height="14" rx="1" fill={color} className="transition-all duration-500" />
+                    <line x1="20" y1="5" x2="20" y2="19" stroke="white" strokeWidth="2" opacity="0.5" />
+                    <line x1="38" y1="5" x2="38" y2="19" stroke="white" strokeWidth="2" opacity="0.5" />
+                </svg>
+            );
+        };
+
+        const BrightnessGauge = ({ level }) => {
+            return (
+                <div className="flex gap-1">
+                    {[1, 2, 3].map(i => (
+                        <span key={i} className="text-xl" style={{ 
+                            opacity: i <= level ? 1 : 0.2,
+                            filter: i <= level ? 'drop-shadow(0 0 2px orange)' : 'none'
+                        }}>
+                            {/* 修改處：移除條件判斷，統一使用太陽圖案 */}
+                            ☀️
+                        </span>
+                    ))}
+                </div>
+            );
+        };
+
+        // --- Unit 1: Troubleshooting ---
+
+        const Unit1 = () => {
+            const [level, setLevel] = useState(0); 
+            const [isFixed, setIsFixed] = useState(false);
+            const [showError, setShowError] = useState(false);
+            const [errorPos, setErrorPos] = useState({ x: 0, y: 0 });
+
+            const resetLevel = () => {
+                setIsFixed(false);
+                setShowError(false);
+            };
+
+            const handleFix = (correctClick, x, y) => {
+                if (correctClick) {
+                    setErrorPos({ x, y });
+                    setShowError(true);
+                    setTimeout(() => {
+                        setIsFixed(true);
+                        setShowError(false);
+                    }, 1000); 
+                }
+            };
+
+            const nextLevel = () => {
+                if (level < 4) {
+                    setLevel(level + 1);
+                    resetLevel();
+                }
+            };
+
+            const prevLevel = () => {
+                if (level > 0) {
+                    setLevel(level - 1);
+                    resetLevel();
+                }
+            }
+
+            const levelTitles = [
+                "第一關：電線沒接好？",
+                "第二關：接在絕緣體上？",
+                "第三關：接在玻璃上？",
+                "第四關：兩條線打架了？",
+                "第五關：電線斷掉了？"
+            ];
+
+            return (
+                <div className="flex flex-col items-center p-4 w-full">
+                    <div className="bg-white p-6 rounded-2xl shadow-xl border-4 border-blue-100 w-full max-w-lg transform transition-all">
+                        <div className="flex justify-between items-center mb-2">
+                            <h2 className="text-xl font-bold text-blue-600 flex items-center gap-2">
+                                <span className="text-2xl">🔍</span> 單元一：找出問題 ({level + 1}/5)
+                            </h2>
+                            <span className="text-sm bg-blue-100 text-blue-600 px-2 py-1 rounded font-bold">
+                                {levelTitles[level]}
+                            </span>
+                        </div>
+                        
+                        <p className="mb-4 text-gray-600 font-medium h-6">
+                            {isFixed ? "✨ 太棒了！燈泡亮起來了！" : "點擊畫面中斷掉或接錯的地方來修好它！"}
+                        </p>
+
+                        <svg viewBox="0 0 400 300" className="w-full h-64 bg-sky-50 border-2 border-sky-100 rounded-xl relative">
+                            <Battery x={120} y={150} />
+                            <Bulb x={300} y={120} isOn={isFixed} />
+
+                            {level === 0 && (
+                                <>
+                                    <path d="M 82 150 L 50 150 L 50 250 L 300 250 L 300 160" className="wire" />
+                                    {!isFixed ? (
+                                        <g>
+                                            <path d="M 163 150 L 250 150 L 250 100" className="wire" />
+                                            {/* 手機平板優化：加入 onTouchEnd 以確保觸控能正確觸發 */}
+                                            <circle cx="250" cy="100" r="25" className="clickable-area" 
+                                                onClick={() => handleFix(true, 250, 100)} 
+                                                onTouchEnd={(e) => { e.preventDefault(); handleFix(true, 250, 100); }}
+                                            />
+                                        </g>
+                                    ) : (
+                                        <path d="M 163 150 L 288 150" className="wire" />
+                                    )}
+                                </>
+                            )}
+
+                            {level === 1 && (
+                                <>
+                                    <path d="M 300 160 L 300 250 L 75 250 L 75 150 L 82 150" className="wire" /> 
+                                    {!isFixed ? (
+                                        <g>
+                                            <path d="M 288 150 L 200 150 L 200 100 L 120 100 L 120 125" className="wire" /> 
+                                            <circle cx="120" cy="125" r="25" className="clickable-area" 
+                                                onClick={() => handleFix(true, 120, 125)} 
+                                                onTouchEnd={(e) => { e.preventDefault(); handleFix(true, 120, 125); }}
+                                            />
+                                        </g>
+                                    ) : (
+                                        <path d="M 163 150 L 288 150" className="wire" />
+                                    )}
+                                </>
+                            )}
+
+                            {level === 2 && (
+                                <>
+                                     <path d="M 300 160 L 300 250 L 75 250 L 75 150 L 82 150" className="wire" />
+                                     {!isFixed ? (
+                                        <g>
+                                            <path d="M 275 130 L 200 130 L 200 150 L 163 150" className="wire" /> 
+                                            <circle cx="275" cy="130" r="25" className="clickable-area" 
+                                                onClick={() => handleFix(true, 275, 130)} 
+                                                onTouchEnd={(e) => { e.preventDefault(); handleFix(true, 275, 130); }}
+                                            />
+                                        </g>
+                                    ) : (
+                                        <path d="M 163 150 L 288 150" className="wire" />
+                                    )}
+                                </>
+                            )}
+
+                            {level === 3 && (
+                                <>
+                                    <path d="M 163 150 L 288 150" className="wire" />
+                                    {!isFixed ? (
+                                        <g>
+                                            <path d="M 280 150 L 280 250 L 75 250 L 75 150 L 82 150" className="wire" />
+                                            <circle cx="280" cy="150" r="25" className="clickable-area" 
+                                                onClick={() => handleFix(true, 280, 150)} 
+                                                onTouchEnd={(e) => { e.preventDefault(); handleFix(true, 280, 150); }}
+                                            />
+                                        </g>
+                                    ) : (
+                                        <path d="M 300 160 L 300 250 L 75 250 L 75 150 L 82 150" className="wire" />
+                                    )}
+                                </>
+                            )}
+
+                            {level === 4 && (
+                                <>
+                                    <path d="M 163 150 L 288 150" className="wire" />
+                                    {!isFixed ? (
+                                        <g>
+                                            <path d="M 158 250 L 75 250 L 75 150 L 82 150" className="wire" />
+                                            <path d="M 220 250 L 300 250 L 300 160" className="wire" />
+                                            <line x1="160" y1="250" x2="170" y2="240" stroke="#ef4444" strokeWidth="3" />
+                                            <line x1="220" y1="250" x2="210" y2="260" stroke="#ef4444" strokeWidth="3" />
+                                            <circle cx="190" cy="250" r="30" className="clickable-area" 
+                                                onClick={() => handleFix(true, 190, 250)} 
+                                                onTouchEnd={(e) => { e.preventDefault(); handleFix(true, 190, 250); }}
+                                            />
+                                        </g>
+                                    ) : (
+                                        <path d="M 300 160 L 300 250 L 75 250 L 75 150 L 82 150" className="wire" />
+                                    )}
+                                </>
+                            )}
+
+                            {showError && (
+                                <circle cx={errorPos.x} cy={errorPos.y} r="25" fill="none" stroke="#ef4444" strokeWidth="4" className="error-circle" />
+                            )}
+                        </svg>
+
+                        <div className="mt-4 flex justify-between items-center">
+                            <button 
+                                 onClick={prevLevel}
+                                 disabled={level === 0}
+                                 className={`text-sm text-gray-400 font-bold hover:text-gray-600 ${level === 0 ? 'opacity-0' : ''}`}>
+                                 ◀ 上一關
+                            </button>
+
+                            <div className="flex gap-2">
+                                <button 
+                                    onClick={resetLevel}
+                                    className="px-4 py-2 bg-gray-200 hover:bg-gray-300 rounded-xl font-bold text-gray-600 transition bounce-hover bounce-active">
+                                    重試
+                                </button>
+                                
+                                {isFixed && (
+                                    level < 4 ? (
+                                        <button 
+                                            onClick={nextLevel}
+                                            className="px-4 py-2 bg-yellow-400 hover:bg-yellow-500 text-yellow-900 rounded-xl font-bold shadow-lg transition bounce-hover bounce-active animate-bounce">
+                                            下一關 ➜
+                                        </button>
+                                    ) : (
+                                        <div className="px-4 py-2 bg-green-100 text-green-700 rounded-xl font-bold border-2 border-green-200 flex items-center gap-1">
+                                            <span>🏆 全數通關！</span>
+                                        </div>
+                                    )
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- Unit 2: Conductors ---
+
+        const Unit2 = () => {
+            const [placedItem, setPlacedItem] = useState(null);
+
+            const items = [
+                { id: 'key', name: '鑰匙', type: 'conductor', icon: '🔑', color: '#fbbf24' },
+                { id: 'eraser', name: '橡皮擦', type: 'insulator', icon: '🟦', color: '#f3f4f6' },
+                { id: 'coin', name: '硬幣', type: 'conductor', icon: '🪙', color: '#e5e7eb' },
+                { id: 'plastic', name: '塑膠尺', type: 'insulator', icon: '📏', color: '#60a5fa' },
+                { id: 'clip', name: '迴紋針', type: 'conductor', icon: '📎', color: '#9ca3af' },
+                { id: 'wood', name: '木頭', type: 'insulator', icon: '🪵', color: '#854d0e' },
+                { id: 'steel_ruler', name: '鐵尺', type: 'conductor', icon: '📏', color: '#cbd5e1' },
+                { id: 'paper', name: '紙張', type: 'insulator', icon: '📄', color: '#f9fafb' },                
+            ];
+
+            const isLightOn = placedItem?.type === 'conductor';
+            const handleReset = () => setPlacedItem(null);
+
+            return (
+                <div className="flex flex-col items-center p-4 w-full">
+                    <div className="bg-white p-6 rounded-2xl shadow-xl border-4 border-indigo-100 w-full max-w-lg">
+                        <div className="flex justify-between items-center mb-2">
+                            <h2 className="text-xl font-bold text-indigo-600 flex items-center gap-2">
+                                 <span className="text-2xl">🔑</span> 物品導電測試
+                            </h2>
+                            {placedItem && (
+                                <button 
+                                    onClick={handleReset}
+                                    className="text-sm px-3 py-1 bg-indigo-100 hover:bg-indigo-200 text-indigo-700 rounded-lg font-bold transition"
+                                >
+                                    取出重置
+                                </button>
+                            )}
+                        </div>
+                        <p className="mb-4 text-gray-600 font-medium">
+                            選一個物品放進電路缺口，看看燈泡會不會亮？
+                        </p>
+
+                        <svg viewBox="0 0 400 250" className="w-full h-56 bg-indigo-50 border-2 border-indigo-100 rounded-xl">
+                            <Battery x={80} y={125} />
+                            <Bulb x={320} y={100} isOn={isLightOn} />
+                            
+                            {/* 電線路徑 */}
+                            <path d="M 123 125 L 180 125" className="wire" />
+                            <path d="M 220 125 L 305 125" className="wire" />
+                            <path d="M 320 135 L 320 200 L 30 200 L 30 125 L 43 125" className="wire" />
+
+                            <circle cx="180" cy="125" r="5" fill="#475569" />
+                            <circle cx="220" cy="125" r="5" fill="#475569" />
+
+                            {placedItem ? (
+                                <g transform="translate(200, 125)">
+                                    {placedItem.id === 'eraser' ? (
+                                        // 橡皮擦維持繪圖並放大
+                                        <g transform="scale(1) translate(10, -20)">
+                                            <rect x="-25" y="-12" width="30" height="50" rx="6" fill="#ffffff" />
+                                            <path d="M -25 0 L 5 0 L 5 35 Q 5 37 1 37 L -25 37 Q -25 37 -25 0 Z" fill="#3b82f6" />
+                                            <rect x="-25" y="-12" width="30" height="50" rx="6" fill="none" stroke="#94a3b8" strokeWidth="2" />
+                                        </g>
+                                    ) : (
+                                        // 其他物品使用超大 Emoji，移除外框
+                                        <g>
+                                            <text x="0" y="5" dy="10" textAnchor="middle" fontSize="45" style={{ filter: 'drop-shadow(2px 2px 2px rgba(0,0,0,0.2))' }}>
+                                                {placedItem.icon}
+                                            </text>
+                                        </g>
+                                    )}
+                                    <text x="0" y="55" textAnchor="middle" fontSize="14" fontWeight="bold" fill="#4b5563">{placedItem.name}</text>
+                                </g>
+                            ) : (
+                                <g>
+                                    <rect x="180" y="113" width="40" height="24" fill="rgba(255,255,255,0.5)" stroke="#cbd5e1" strokeWidth="2" strokeDasharray="4" rx="4" />
+                                    <text x="200" y="130" textAnchor="middle" fill="#94a3b8" fontSize="12">放這裡</text>
+                                </g>
+                            )}
+                        </svg>
+
+                        <div className="mt-6 grid grid-cols-4 gap-3">
+                            {items.map(item => (
+                                <button
+                                    key={item.id}
+                                    onClick={() => setPlacedItem(item)}
+                                    className={`flex flex-col items-center p-2 rounded-xl border-2 transition transform bounce-hover
+                                        ${placedItem?.id === item.id ? 'border-indigo-500 bg-indigo-50 scale-95' : 'border-gray-200 bg-white hover:border-indigo-300'}
+                                    `}
+                                >
+                                    <span className="text-3xl mb-1">{item.icon}</span>
+                                    <span className="text-xs font-bold text-gray-600">{item.name}</span>
+                                </button>
+                            ))}
+                        </div>
+
+                        {placedItem && (
+                            <div className={`mt-4 p-3 rounded-xl text-center font-bold border-2 ${isLightOn ? 'bg-green-100 border-green-200 text-green-700' : 'bg-red-100 border-red-200 text-red-700'}`}>
+                                {isLightOn ? `⚡ 成功通電！${placedItem.name}是導體！` : `🚫 燈沒亮... ${placedItem.name}是絕緣體。`}
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        // --- Unit 3: Series & Parallel ---
+
+        const Unit3 = () => {
+            const [mode, setMode] = useState('series-battery');
+
+            const configs = {
+                'series-battery': {
+                    title: "🔋 電池串聯",
+                    desc: "電壓相加，推力變大。",
+                    effect: "超級亮！",
+                    brightness: 1.6,
+                    brightnessLevel: 3,
+                    duration: "普通",
+                    durationLevel: 2,
+                    explanation: "兩顆電池手牽手，力量加倍！"
+                },
+                'parallel-battery': {
+                    title: "🔋 電池並聯",
+                    desc: "電壓不變，容量增加。",
+                    effect: "亮度不變",
+                    brightness: 1,
+                    brightnessLevel: 2,
+                    duration: "加倍",
+                    durationLevel: 3,
+                    explanation: "兩顆電池分工合作，可以用很久喔。"
+                },
+                'series-bulb': {
+                    title: "💡 燈泡串聯",
+                    desc: "電阻增加，電流變小。",
+                    effect: "變暗了",
+                    brightness: 0.5,
+                    brightnessLevel: 1,
+                    duration: "普通",
+                    durationLevel: 2,
+                    explanation: "電要通過兩個關卡，變得比較累。"
+                },
+                'parallel-bulb': {
+                    title: "💡 燈泡並聯",
+                    desc: "獨立獲得電壓。",
+                    effect: "亮度不變",
+                    brightness: 1,
+                    brightnessLevel: 2,
+                    duration: "減半",
+                    durationLevel: 1,
+                    explanation: "兩顆燈泡同時吸電，電池消耗快。"
+                }
+            };
+
+            const currentConfig = configs[mode];
+
+            return (
+                <div className="flex flex-col items-center p-4 w-full">
+                    <div className="bg-white p-6 rounded-2xl shadow-xl border-4 border-purple-100 w-full max-w-2xl">
+                        <h2 className="text-xl font-bold mb-4 text-purple-600 flex items-center gap-2">
+                            <span className="text-2xl">⚡</span> 串聯與並聯實驗
+                        </h2>
+                        
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-6">
+                            {Object.entries(configs).map(([key, info]) => (
+                                <button
+                                    key={key}
+                                    onClick={() => setMode(key)}
+                                    className={`p-2 text-sm rounded-xl font-bold transition transform bounce-active
+                                        ${mode === key 
+                                            ? 'bg-purple-500 text-white shadow-lg scale-105' 
+                                            : 'bg-purple-50 text-purple-600 hover:bg-purple-100'}
+                                    `}
+                                >
+                                    {info.title}
+                                </button>
+                            ))}
+                        </div>
+
+                        <div className="flex flex-col md:flex-row gap-6">
+                            <div className="flex-1 bg-purple-50 border-2 border-purple-100 rounded-xl h-64 relative overflow-hidden">
+                                <svg viewBox="0 0 400 300" className="w-full h-full">
+                                    
+                                    {/* 1. Series Battery: 改進的直角線路 */}
+                                    {mode === 'series-battery' && (
+                                        <>
+                                            <Battery x={80} y={150} scale={0.9} />
+                                            <Battery x={180} y={150} scale={0.9} />
+                                            <Bulb x={320} y={125} isOn={true} brightness={1.6} />
+                                            
+                                            <path d="M 120 150 L 145 150" className="wire" />
+                                            <path d="M 220 150 305 150" className="wire" />
+                                            <path d="M 320 165 L 320 220 L 30 220 L 30 150 L 45 150" className="wire" />
+                                        </>
+                                    )}
+
+                                    {/* 2. Parallel Battery: 垂直匯流排設計 */}
+                                    {mode === 'parallel-battery' && (
+                                        <>
+                                            <Battery x={100} y={100} scale={0.9} />
+                                            <Battery x={100} y={200} scale={0.9} />
+                                            <Bulb x={300} y={125} isOn={true} brightness={1} />
+
+                                            <path d="M 66 100 L 40 100 L 40 240" className="wire" /> {/* B1- 到 總線 */}
+                                            <path d="M 66 200 L 40 200" className="wire" /> {/* B2- 到 總線 */}
+                                            
+                                            <path d="M 138 100 L 160 100 L 160 200" className="wire" /> {/* B1+ 到 總線 */}
+                                            <path d="M 138 200 L 160 200" className="wire" /> {/* B2+ 到 總線 */}
+
+                                            <path d="M 160 150 L 285 150" className="wire" /> {/* 總線+ 到 燈泡側 */}
+                                            <path d="M 300 165 L 300 240 L 40 240" className="wire" /> {/* 燈泡底 到 總線- */}
+                                        </>
+                                    )}
+
+                                    {/* 3. Series Bulb: 清楚的串接迴路 */}
+                                    {mode === 'series-bulb' && (
+                                        <>
+                                            <Battery x={80} y={150} scale={0.9} />
+                                            <Bulb x={200} y={125} isOn={true} brightness={0.5} scale={0.9} />
+                                            <Bulb x={300} y={125} isOn={true} brightness={0.5} scale={0.9} />
+                                            
+                                            <path d="M 120 150 L 187 150" className="wire" />
+                                            <path d="M 200 162 L 200 200 L 260 200 L 260 150 L 287 150" className="wire" />
+                                            <path d="M 300 162 L 300 220 L 30 220 L 30 150 L 46 150" className="wire" />
+                                        </>
+                                    )}
+
+                                    {/* 4. Parallel Bulb: 對稱分流設計 */}
+                                    {mode === 'parallel-bulb' && (
+                                        <>
+                                            <Battery x={80} y={150} scale={0.9} />
+                                            <Bulb x={260} y={80} isOn={true} brightness={1} scale={0.9} />
+                                            <Bulb x={260} y={200} isOn={true} brightness={1} scale={0.9} />
+
+                                            <path d="M 120 150 L 180 150" className="wire" /> 
+                                            <path d="M 180 150 L 180 108 L 249 108" className="wire" /> 
+                                            <path d="M 180 150 L 180 228 L 249 228" className="wire" /> 
+
+                                            <path d="M 260 117 L 260 140 L 300 140" className="wire" /> 
+                                            <path d="M 260 238 L 260 260 L 300 260" className="wire" /> 
+                                            <path d="M 300 140 L 300 260" className="wire" /> 
+                                            
+                                            <path d="M 300 200 L 340 200 L 340 280 L 30 280 L 30 150 L 45 150" className="wire" />
+                                        </>
+                                    )}
+                                </svg>
+                            </div>
+
+                            <div className="flex-1 flex flex-col justify-center space-y-4">
+                                <div className="bg-yellow-50 p-4 rounded-xl border-2 border-yellow-200 shadow-sm">
+                                    <h3 className="font-bold text-yellow-800 text-lg mb-2 flex items-center gap-2">
+                                        <span className="text-xl">🧐</span> 觀察筆記
+                                    </h3>
+                                    
+                                    <div className="flex items-center justify-between mb-3 bg-white p-2 rounded-lg border border-yellow-100">
+                                        <div className="flex flex-col">
+                                            <span className="text-xs font-bold text-gray-500 mb-1">亮度</span>
+                                            <span className="text-sm font-bold text-yellow-600">{currentConfig.effect}</span>
+                                        </div>
+                                        <BrightnessGauge level={currentConfig.brightnessLevel} />
+                                    </div>
+
+                                    <div className="flex items-center justify-between bg-white p-2 rounded-lg border border-yellow-100">
+                                        <div className="flex flex-col">
+                                            <span className="text-xs font-bold text-gray-500 mb-1">電池壽命</span>
+                                            <span className="text-sm font-bold text-blue-600">{currentConfig.duration}</span>
+                                        </div>
+                                        <BatteryGauge level={currentConfig.durationLevel} />
+                                    </div>
+                                    
+                                </div>
+                                <div className="text-gray-500 font-medium text-sm italic bg-gray-50 p-3 rounded-lg border-l-4 border-gray-300">
+                                    "{currentConfig.explanation}"
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- Main App ---
+
+        function App() {
+            const [currentTab, setCurrentTab] = useState(0);
+
+            return (
+                <div className="app-container">
+                    <style>{styles}</style>
+                    <header className="w-full bg-yellow-400 text-yellow-900 py-4 shadow-md mb-6 border-b-4 border-yellow-500">
+                        <div className="max-w-4xl mx-auto px-4 flex items-center justify-between">
+                            <h1 className="text-3xl font-extrabold flex items-center gap-2 tracking-tight">
+                                <span className="text-4xl">💡</span> 國小自然：小小電路實驗室
+                            </h1>
+                            <div className="text-sm font-bold bg-yellow-300 px-3 py-1 rounded-full text-yellow-800 hidden sm:block">
+                                快樂學科學！
+                            </div>
+                        </div>
+                    </header>
+
+                    <nav className="flex space-x-2 mb-6 bg-white p-2 rounded-2xl shadow-lg border-2 border-gray-100">
+                        {['🛠️ 通路檢測', '🔑 物品導電', '⚡ 串聯與並聯'].map((tab, index) => (
+                            <button
+                                key={index}
+                                onClick={() => setCurrentTab(index)}
+                                className={`px-4 sm:px-6 py-2 rounded-xl font-bold transition-all bounce-active ${
+                                    currentTab === index 
+                                    ? 'bg-blue-500 text-white shadow-md transform scale-105' 
+                                    : 'text-gray-500 hover:bg-gray-100'
+                                }`}
+                            >
+                                {tab}
+                            </button>
+                        ))}
+                    </nav>
+
+                    <main className="w-full max-w-4xl animate-fade-in pb-10">
+                        {currentTab === 0 && <Unit1 />}
+                        {currentTab === 1 && <Unit2 />}
+                        {currentTab === 2 && <Unit3 />}
+                    </main>
+
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>

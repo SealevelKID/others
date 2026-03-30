@@ -1,0 +1,2475 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>國小自然：力與運動</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        @keyframes pulse-once {
+
+            0%,
+            100% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.05);
+            }
+        }
+
+        .animate-pulse-once {
+            animation: pulse-once 0.5s ease-in-out;
+        }
+
+        @keyframes fade-in {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .animate-fade-in {
+            animation: fade-in 0.5s ease-out forwards;
+        }
+
+        @keyframes float-water {
+
+            0%,
+            100% {
+                transform: translateY(0px);
+            }
+
+            50% {
+                transform: translateY(-5px);
+            }
+        }
+
+        .animate-float {
+            animation: float-water 2s infinite ease-in-out;
+        }
+
+        @keyframes sink-down {
+            0% {
+                transform: translateY(0px);
+            }
+
+            100% {
+                transform: translateY(180px);
+            }
+        }
+
+        .animate-sink {
+            animation: sink-down 1s forwards cubic-bezier(0.45, 0.05, 0.55, 0.95);
+        }
+
+        @keyframes press-down {
+            0% {
+                transform: scaleY(1);
+            }
+
+            50% {
+                transform: scaleY(0.6);
+            }
+
+            100% {
+                transform: scaleY(0.6);
+            }
+        }
+
+        .animate-press {
+            animation: press-down 0.3s forwards;
+        }
+
+        @keyframes bounce-back {
+            0% {
+                transform: scaleY(0.6);
+            }
+
+            60% {
+                transform: scaleY(1.1);
+            }
+
+            100% {
+                transform: scaleY(1);
+            }
+        }
+
+        .animate-bounce-back {
+            animation: bounce-back 0.5s ease-out forwards;
+        }
+
+        @keyframes push-deep {
+            0% {
+                transform: translateY(0px);
+            }
+
+            100% {
+                transform: translateY(180px);
+            }
+        }
+
+        .animate-push-deep {
+            animation: push-deep 0.8s forwards ease-out;
+        }
+
+        @keyframes rise-slow {
+            0% {
+                transform: translateY(180px);
+            }
+
+            100% {
+                transform: translateY(0px);
+            }
+        }
+
+        .animate-rise-slow {
+            animation: rise-slow 2.5s forwards ease-in-out;
+        }
+
+        input[type=range].vertical-range {
+            appearance: none;
+            -webkit-appearance: none;
+            width: 250px;
+            height: 8px;
+            background: rgba(0, 0, 0, 0.1);
+            border-radius: 4px;
+            transform: rotate(-90deg);
+            transform-origin: center;
+            cursor: pointer;
+        }
+
+        input[type=range].vertical-range::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 24px;
+            width: 24px;
+            border-radius: 50%;
+            background: #4F46E5;
+            cursor: pointer;
+            border: 2px solid white;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+            margin-left: -8px;
+        }
+
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        .cursor-grab {
+            cursor: grab;
+        }
+
+        .cursor-grabbing {
+            cursor: grabbing;
+        }
+
+        /* 彈簧動畫過渡 */
+        .spring-path {
+            transition: d 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50 text-gray-800">
+
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        const shuffleArray = (array) => {
+            const newArray = [...array];
+            for (let i = newArray.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+            }
+            return newArray;
+        };
+
+        const IconBase = ({ size = 24, className = "", children, ...props }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>{children}</svg>
+        );
+        const Hand = (props) => <IconBase {...props}><path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0" /><path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0" /><path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0" /><path d="M16 11.17V14.88a2.41 2.41 0 0 1-2.91 2.42 2.41 2.41 0 0 1-1.63-2.29V10" /><path d="M6 14v-3a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0" /><path d="M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" /></IconBase>;
+        const Zap = (props) => <IconBase {...props}><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" /></IconBase>;
+        const Globe = (props) => <IconBase {...props}><circle cx="12" cy="12" r="10" /><line x1="2" y1="12" x2="22" y2="12" /><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" /></IconBase>;
+        const Moon = (props) => <IconBase {...props}><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" /></IconBase>;
+        const Trophy = (props) => <IconBase {...props}><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" /><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" /><path d="M4 22h16" /><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" /><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" /><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" /></IconBase>;
+        const Timer = (props) => <IconBase {...props}><line x1="10" y1="2" x2="14" y2="2" /><line x1="12" y1="14" x2="15.5" y2="10.5" /><path d="M20.49 9A9 9 0 0 0 5.64 5.64L3 3" /><path d="M21 21l-2.64-2.64A9 9 0 0 0 20.49 9" /></IconBase>;
+        const Play = (props) => <IconBase {...props}><polygon points="5 3 19 12 5 21 5 3" /></IconBase>;
+        const MagicWand = (props) => <IconBase {...props}><path d="M14.5 2.5 5 12h5l-2.5 9.5L19 10h-5l4.5-7.5Z" /></IconBase>;
+        const Scale = (props) => <IconBase {...props}><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z" /><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z" /><path d="M7 21h10" /><path d="M12 3v18" /><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2" /></IconBase>;
+        const Move = (props) => <IconBase {...props}><polyline points="5 9 2 12 5 15" /><polyline points="9 5 12 2 15 5" /><polyline points="19 9 22 12 19 15" /><polyline points="15 19 12 22 9 19" /><line x1="12" y1="2" x2="12" y2="22" /><line x1="2" y1="12" x2="22" y2="12" /></IconBase>;
+        const Droplet = (props) => <IconBase {...props}><path d="M12 22a7 7 0 0 0 7-7c0-2-2-3-2-3L12 2 7 12s-2 1-2 3a7 7 0 0 0 7 7z" /></IconBase>;
+        const GripVertical = (props) => <IconBase {...props}><circle cx="9" cy="12" r="1" /><circle cx="9" cy="5" r="1" /><circle cx="9" cy="19" r="1" /><circle cx="15" cy="12" r="1" /><circle cx="15" cy="5" r="1" /><circle cx="15" cy="19" r="1" /></IconBase>;
+        const SpringIcon = (props) => <IconBase {...props}><path d="M12 2v4" /><path d="M12 22v-4" /><path d="M12 6c-2 0-3 1-3 2s1 2 3 2 3 1 3 2-1 2-3 2-3 1-3 2 1 2 3 2 3 1 3 2-1 2-3 2" /></IconBase>;
+
+        const ClayBall = (props) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" style={{ display: 'inline-block', verticalAlign: 'middle' }} {...props}>
+                <circle cx="12" cy="12" r="10" fill="#8D6E63" />
+            </svg>
+        );
+        const ClayBowlUp = (props) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" style={{ display: 'inline-block', verticalAlign: 'middle' }} {...props}>
+                <path d="M2 8c0 5.5 4.5 10 10 10s10-4.5 10-10H2z" fill="#8D6E63" />
+            </svg>
+        );
+        const ClayBowlDown = (props) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" style={{ display: 'inline-block', verticalAlign: 'middle' }} {...props}>
+                <path d="M2 16c0-5.5 4.5-10 10-10s10 4.5 10 10H2z" fill="#8D6E63" />
+            </svg>
+        );
+
+        const SectionTitle = ({ title, icon: Icon, color = "blue" }) => (
+            <div className="flex items-center gap-3 mb-6">
+                <div className={`p-3 bg-${color}-100 rounded-full text-${color}-600`}>
+                    <Icon size={32} />
+                </div>
+                <h2 className="text-3xl font-bold text-gray-800 tracking-tight">{title}</h2>
+            </div>
+        );
+
+        const Instruction = ({ text }) => (
+            <div className="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-6 rounded-r-lg">
+                <p className="text-lg text-yellow-800 font-medium flex items-center gap-2">
+                    <span className="text-2xl">💡</span> {text}
+                </p>
+            </div>
+        );
+
+        // --- 模組：彈簧與砝碼 (虎克定律) ---
+        const SpringScale = () => {
+            const [weights, setWeights] = useState([]); // 儲存砝碼的陣列
+            const [records, setRecords] = useState([]); // 歷史紀錄
+
+            const ORIGINAL_LENGTH = 10; // 原長 10 cm
+            const K = 0.1; // 彈簧常數：每 10g 伸長 1cm (0.1 cm/g)
+            const MAX_WEIGHT = 100; // 修改極限：最多掛 100g
+
+            const totalWeight = weights.weights || weights.reduce((sum, w) => sum + w, 0); // 計算總重
+            const isAtLimit = totalWeight >= MAX_WEIGHT; // 判斷是否達到 100g 的極限
+
+            let extension = totalWeight * K;
+            let currentLength = ORIGINAL_LENGTH + extension;
+
+            const addWeight = (amount) => {
+                if (totalWeight + amount > MAX_WEIGHT) return; // 若加上去會超過 100g，就不允許掛
+                setWeights([...weights, amount]);
+            };
+
+            const removeLastWeight = () => {
+                if (weights.length === 0) return;
+                const newWeights = [...weights];
+                newWeights.pop();
+                setWeights(newWeights);
+            };
+
+            const resetSpring = () => {
+                setWeights([]);
+                setRecords([]);
+            };
+
+            const recordData = () => {
+                // 避免重複記錄相同重量
+                if (records.some(r => r.weight === totalWeight)) return;
+                setRecords([...records, {
+                    weight: totalWeight,
+                    extension: extension.toFixed(1),
+                    length: currentLength.toFixed(1),
+                    atLimit: isAtLimit
+                }].sort((a, b) => a.weight - b.weight));
+            };
+
+            // 繪製 SVG 彈簧的路徑
+            const renderSpringPath = () => {
+                const pxPerCm = 12; // 1 cm 對應 12 px 方便繪圖
+                const totalPx = currentLength * pxPerCm;
+                const coils = 12; // 彈簧線圈數
+                const topHook = 20; // 頂部直線
+                const bottomHook = 20; // 底部直線
+                const coilHeight = (totalPx - topHook - bottomHook) / coils;
+
+                let d = `M 50 0 L 50 ${topHook} `;
+                for (let i = 0; i < coils; i++) {
+                    // 畫鋸齒狀 (Zigzag)，加寬以配合大砝碼
+                    d += `L 20 ${topHook + coilHeight * (i + 0.25)} `;
+                    d += `L 80 ${topHook + coilHeight * (i + 0.75)} `;
+                }
+                d += `L 50 ${totalPx - bottomHook} L 50 ${totalPx}`;
+                return d;
+            };
+
+            return (
+                <div className="bg-white p-6 rounded-3xl shadow-xl">
+                    <SectionTitle title="彈簧與砝碼" icon={SpringIcon} color="emerald" />
+                    <Instruction text="試著掛上不同的砝碼，觀察彈簧長度的變化，並記錄下來。注意：最多只能掛100g 喔！" />
+
+                    <div className="flex flex-col md:flex-row gap-6">
+                        {/* 左側：控制面板與紀錄 */}
+                        <div className="w-full md:w-1/3 flex flex-col gap-4">
+                            <div className="bg-emerald-50 p-5 rounded-2xl border-4 border-emerald-100">
+                                <h3 className="font-bold text-emerald-800 mb-4 text-xl">⚖️ 實驗操作</h3>
+
+                                <div className="grid grid-cols-2 gap-3 mb-4">
+                                    <button onClick={() => addWeight(10)} disabled={totalWeight + 10 > MAX_WEIGHT} className="py-3 text-lg bg-emerald-500 text-white rounded-xl font-black shadow-md hover:bg-emerald-600 disabled:opacity-50 disabled:cursor-not-allowed transition-transform active:scale-95">
+                                        + 10g 砝碼
+                                    </button>
+                                    <button onClick={() => addWeight(20)} disabled={totalWeight + 20 > MAX_WEIGHT} className="py-3 text-lg bg-teal-600 text-white rounded-xl font-black shadow-md hover:bg-teal-700 disabled:opacity-50 disabled:cursor-not-allowed transition-transform active:scale-95">
+                                        + 20g 砝碼
+                                    </button>
+                                </div>
+
+                                <div className="flex gap-3 mb-6">
+                                    <button onClick={removeLastWeight} disabled={weights.length === 0} className="flex-1 py-3 text-lg bg-white border-2 border-gray-300 text-gray-700 rounded-xl font-bold hover:bg-gray-50 disabled:opacity-50 active:scale-95 transition-transform">
+                                        取下一個
+                                    </button>
+                                    <button onClick={() => setWeights([])} disabled={weights.length === 0} className="flex-1 py-3 text-lg bg-white border-2 border-gray-300 text-gray-700 rounded-xl font-bold hover:bg-gray-50 disabled:opacity-50 active:scale-95 transition-transform">
+                                        全部取下
+                                    </button>
+                                </div>
+
+                                <button onClick={recordData} className="w-full py-4 text-xl bg-blue-500 text-white rounded-2xl font-black shadow-lg hover:bg-blue-600 flex justify-center items-center gap-2 transition-transform active:scale-95">
+                                    📝 記錄目前數據
+                                </button>
+                            </div>
+
+                            <div className="bg-gray-50 p-4 rounded-2xl border-4 border-gray-100 flex-1">
+                                <h3 className="font-bold text-gray-700 mb-3 text-lg">📊 實驗記錄表</h3>
+                                <div className="overflow-x-auto">
+                                    <table className="w-full text-center text-base">
+                                        <thead>
+                                            <tr className="bg-gray-200 text-gray-700">
+                                                <th className="py-3 px-2 rounded-tl-xl">重量</th>
+                                                <th className="py-3 px-2">伸長量</th>
+                                                <th className="py-3 px-2 rounded-tr-xl">總長度</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {records.length === 0 ? (
+                                                <tr><td colSpan="3" className="py-6 text-gray-400 font-bold">尚無記錄</td></tr>
+                                            ) : (
+                                                records.map((r, i) => (
+                                                    <tr key={i} className={`border-b ${r.atLimit ? 'bg-red-50' : 'bg-white'}`}>
+                                                        <td className={`py-3 font-black text-xl ${r.atLimit ? 'text-red-600' : 'text-gray-800'}`}>{r.weight} g</td>
+                                                        <td className="py-3 font-bold text-lg text-blue-600">{r.extension} cm</td>
+                                                        <td className="py-3 font-bold text-lg text-indigo-600">{r.length} cm</td>
+                                                    </tr>
+                                                ))
+                                            )}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* 右側：視覺化互動區 */}
+                        <div className="w-full md:w-2/3 bg-slate-100 rounded-3xl border-4 border-slate-200 relative flex justify-center p-6 min-h-[600px] overflow-hidden">
+                            {/* 警告標語 (放大且明顯) */}
+                            {isAtLimit && (
+                                <div className="absolute top-6 left-1/2 transform -translate-x-1/2 bg-red-600 text-white px-8 py-4 rounded-full font-black text-2xl shadow-2xl z-30 whitespace-nowrap animate-bounce-back border-4 border-red-200">
+                                    ⚠️ 彈簧快壞了，表示彈性疲乏！
+                                </div>
+                            )}
+
+                            {/* 標尺 (Ruler) */}
+                            <div className="absolute left-8 top-10 bottom-10 w-20 border-r-4 border-gray-400">
+                                {[...Array(26)].map((_, i) => (
+                                    <div key={i} className="absolute w-full flex items-center justify-end pr-2" style={{ top: `${i * 12}px` }}>
+                                        <span className="text-sm text-gray-600 mr-2 font-mono font-bold">{i}</span>
+                                        <div className={`h-1 bg-gray-500 ${i % 5 === 0 ? 'w-6' : 'w-3'}`}></div>
+                                    </div>
+                                ))}
+                                <div className="absolute -bottom-8 right-0 text-base font-black text-gray-600">cm</div>
+                            </div>
+
+                            {/* 彈簧與砝碼區 */}
+                            <div className="relative flex flex-col items-center" style={{ top: '20px', marginLeft: '60px' }}>
+                                {/* 頂部掛勾固定點 */}
+                                <div className="w-24 h-6 bg-slate-500 rounded-t-lg border-b-4 border-slate-600 shadow-md z-10"></div>
+
+                                {/* 彈簧 SVG (變粗變寬) */}
+                                <svg width="100" height={currentLength * 12} className="overflow-visible -mt-1 z-0">
+                                    <path
+                                        d={renderSpringPath()}
+                                        stroke={isAtLimit ? "#EF4444" : "#64748B"}
+                                        strokeWidth="6"
+                                        fill="none"
+                                        strokeLinejoin="round"
+                                        strokeLinecap="round"
+                                        className="spring-path"
+                                    />
+                                </svg>
+
+                                {/* 砝碼堆疊區 (放大) */}
+                                <div className="flex flex-col items-center z-10 -mt-2 transition-transform duration-300">
+                                    {weights.map((w, index) => (
+                                        <div
+                                            key={index}
+                                            className={`w-20 border-4 border-gray-700 flex items-center justify-center font-black text-xl text-gray-800 shadow-lg ${w === 10 ? 'h-10 bg-slate-300' : 'h-14 bg-slate-400'} ${index === 0 ? 'rounded-t-2xl' : ''} ${index === weights.length - 1 ? 'rounded-b-2xl' : ''}`}
+                                            style={{ marginTop: index > 0 ? '-4px' : '0' }}
+                                        >
+                                            {w}g
+                                        </div>
+                                    ))}
+                                    {/* 下方掛勾環 (給沒掛砝碼時看) */}
+                                    {weights.length === 0 && (
+                                        <div className="w-10 h-10 border-4 border-slate-500 rounded-full -mt-2"></div>
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* 即時數據浮窗 (巨型數字) */}
+                            <div className="absolute bottom-6 right-6 bg-white/95 p-6 rounded-3xl shadow-2xl border-4 border-emerald-200 backdrop-blur-md pointer-events-none">
+                                <div className="grid grid-cols-2 gap-x-8 gap-y-4 items-center">
+                                    <div className="text-gray-500 font-bold text-xl">目前重量</div>
+                                    <div className={`text-right font-mono font-black text-4xl ${isAtLimit ? 'text-red-600' : 'text-emerald-600'}`}>{totalWeight} g</div>
+
+                                    <div className="text-gray-500 font-bold text-xl">彈簧伸長</div>
+                                    <div className="text-right font-mono font-black text-4xl text-blue-600">{extension.toFixed(1)} cm</div>
+
+                                    <div className="col-span-2 h-1 bg-gray-200 my-2 rounded-full"></div>
+
+                                    <div className="text-gray-800 font-black text-2xl">總長度</div>
+                                    <div className="text-right font-mono font-black text-5xl text-indigo-600">{currentLength.toFixed(1)} cm</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- 模組一：生活中的力 ---
+        const ForceLab = () => {
+            const initialItems = [
+                { id: 1, name: "推車", type: "contact", icon: "🛒", desc: "手接觸推車" },
+                { id: 2, name: "磁鐵", type: "non-contact", icon: "🧲", desc: "磁力" },
+                { id: 3, name: "風車", type: "contact", icon: "🌬️", desc: "空氣接觸葉片 (風力)" },
+                { id: 4, name: "落地", type: "non-contact", icon: "🍎", desc: "地球引力 (重力)" },
+                { id: 6, name: "靜電", type: "non-contact", icon: "⚡", desc: "靜電力" },
+                { id: 7, name: "水車", type: "contact", icon: "🌊", desc: "水流接觸板子 (水力)" },
+                { id: 8, name: "踢足球", type: "contact", icon: "⚽", desc: "腳接觸球" },
+                { id: 9, name: "指南針", type: "non-contact", icon: "🧭", desc: "地磁吸引 (磁力)" },
+                { id: 10, name: "揉麵團", type: "contact", icon: "🍞", desc: "手接觸麵團" },
+                { id: 11, name: "下雨", type: "non-contact", icon: "🌧️", desc: "重力讓雨滴落下 (重力)" },
+                { id: 12, name: "放風箏", type: "contact", icon: "🪁", desc: "風(空氣)吹動風箏 (風力)" },
+                { id: 13, name: "降落傘", type: "contact", icon: "🪂", desc: "空氣阻力支撐 (空氣阻力)" },
+            ];
+
+            const [items, setItems] = useState(() => shuffleArray(initialItems));
+            const [placedItems, setPlacedItems] = useState({ contact: [], nonContact: [] });
+            const [selectedItem, setSelectedItem] = useState(null);
+            const [feedback, setFeedback] = useState("");
+
+            const handleSelect = (item) => {
+                setSelectedItem(item);
+                setFeedback("請點擊右側的箱子，或直接拖曳卡片！");
+            };
+
+            const handleAction = (item, targetType) => {
+                if (item.type === targetType) {
+                    setFeedback("🎉 答對了！" + item.desc);
+                    setPlacedItems(prev => ({
+                        ...prev,
+                        [targetType === 'contact' ? 'contact' : 'nonContact']: [...prev[targetType === 'contact' ? 'contact' : 'nonContact'], item]
+                    }));
+                    setItems(prev => prev.filter(i => i.id !== item.id));
+                    setSelectedItem(null);
+                } else {
+                    setFeedback("🤔 哎呀，再想一想！" + (targetType === 'contact' ? '它有接觸到物體嗎？' : '它是隔空產生的嗎？'));
+                    setTimeout(() => setFeedback("請試著分類剩下的物品！"), 2000);
+                }
+            };
+
+            const handleBoxClick = (targetType) => {
+                if (!selectedItem) {
+                    setFeedback("請先從左側選擇一個卡片！");
+                    return;
+                }
+                handleAction(selectedItem, targetType);
+            };
+
+            const handleDragStart = (e, item) => {
+                e.dataTransfer.setData("itemId", item.id);
+                setSelectedItem(item);
+            };
+
+            const handleDragOver = (e) => e.preventDefault();
+
+            const handleDrop = (e, targetType) => {
+                e.preventDefault();
+                const itemId = parseInt(e.dataTransfer.getData("itemId"));
+                const item = items.find(i => i.id === itemId);
+                if (item) handleAction(item, targetType);
+            };
+
+            const resetGame = () => {
+                setItems(shuffleArray(initialItems));
+                setPlacedItems({ contact: [], nonContact: [] });
+                setSelectedItem(null);
+                setFeedback("");
+            };
+
+            return (
+                <div className="bg-white p-6 rounded-3xl shadow-xl h-full flex flex-col">
+                    <SectionTitle title="生活中的力：接觸力 vs 超距力" icon={Hand} color="orange" />
+                    <Instruction text="將左側的卡片「拖曳」到右側對應的箱子，或是先「點擊」卡片再點擊箱子！" />
+                    <div className="text-center h-8 mb-2 text-lg font-bold text-blue-600 animate-pulse">{feedback}</div>
+                    <div className="flex flex-col md:flex-row gap-6 flex-1 min-h-[500px]">
+                        <div className="w-full md:w-1/3 bg-blue-50 rounded-2xl p-4 border-2 border-dashed border-blue-200 flex flex-col gap-3 shadow-inner">
+                            <h3 className="font-bold text-blue-800 mb-2 flex items-center gap-2"><span>📚</span> 待分類物品 ({items.length})</h3>
+                            {items.length > 0 ? (
+                                <div className="grid grid-cols-3 gap-3 overflow-y-auto max-h-[600px] pr-2 custom-scrollbar">
+                                    {items.map(item => (
+                                        <div key={item.id} draggable="true" onDragStart={(e) => handleDragStart(e, item)} onClick={() => handleSelect(item)} className={`p-2 rounded-xl font-bold shadow-sm transition-all cursor-grab active:cursor-grabbing flex flex-col items-center justify-center gap-1 text-center border-2 aspect-square text-xs sm:text-sm ${selectedItem?.id === item.id ? 'bg-yellow-100 border-yellow-400 scale-105 ring-2 ring-yellow-200' : 'bg-white border-transparent hover:border-blue-300 hover:bg-blue-50'}`}>
+                                            <span className="text-2xl sm:text-3xl">{item.icon}</span>
+                                            <span className="text-gray-700 leading-tight">{item.name}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            ) : (
+                                <div className="text-center py-10 flex flex-col items-center justify-center h-full"><div className="text-4xl mb-4">🎉</div><p className="text-green-600 font-bold text-lg mb-4">全部完成！太棒了！</p><button onClick={resetGame} className="px-6 py-2 bg-blue-500 text-white rounded-lg shadow hover:bg-blue-600 font-bold">再玩一次</button></div>
+                            )}
+                        </div>
+                        <div className="w-full md:w-2/3 flex flex-col gap-4">
+                            <div onDragOver={handleDragOver} onDrop={(e) => handleDrop(e, 'contact')} onClick={() => handleBoxClick('contact')} className={`flex-1 rounded-3xl p-6 transition-all border-4 relative overflow-hidden group cursor-pointer ${selectedItem ? 'border-yellow-300 shadow-lg' : 'border-gray-100 shadow-sm'} bg-orange-50 hover:bg-orange-100`}>
+                                <div className="absolute top-0 left-0 w-full h-2 bg-orange-400"></div>
+                                <h3 className="text-2xl font-bold text-orange-600 mb-4 flex justify-center items-center gap-2"><Hand className="w-8 h-8" /> 接觸力</h3>
+                                <div className="bg-white/60 rounded-xl p-3 flex flex-wrap content-start gap-2 min-h-[100px] border border-orange-100">
+                                    {placedItems.contact.map(item => <span key={item.id} className="bg-orange-200 text-orange-900 px-3 py-1 rounded-full text-sm font-bold flex items-center gap-1 animate-pulse-once shadow-sm">{item.icon} {item.name}</span>)}
+                                </div>
+                            </div>
+                            <div onDragOver={handleDragOver} onDrop={(e) => handleDrop(e, 'non-contact')} onClick={() => handleBoxClick('non-contact')} className={`flex-1 rounded-3xl p-6 transition-all border-4 relative overflow-hidden group cursor-pointer ${selectedItem ? 'border-yellow-300 shadow-lg' : 'border-gray-100 shadow-sm'} bg-indigo-50 hover:bg-indigo-100`}>
+                                <div className="absolute top-0 left-0 w-full h-2 bg-indigo-400"></div>
+                                <h3 className="text-2xl font-bold text-indigo-600 mb-4 flex justify-center items-center gap-2"><Zap className="w-8 h-8" /> 超距力</h3>
+                                <div className="bg-white/60 rounded-xl p-3 flex flex-wrap content-start gap-2 min-h-[100px] border border-indigo-100">
+                                    {placedItems.nonContact.map(item => <span key={item.id} className="bg-indigo-200 text-indigo-900 px-3 py-1 rounded-full text-sm font-bold flex items-center gap-1 animate-pulse-once shadow-sm">{item.icon} {item.name}</span>)}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- 模組二：力的魔術師 ---
+        const ForceEffects = () => {
+            const allEffectsItems = [
+                { id: 1, name: "手捏黏土", type: "shape", icon: "🏺", desc: "力讓黏土變形了！" },
+                { id: 2, name: "投手投球", type: "motion", icon: "⚾", desc: "力讓球從靜止變成快速運動！", note: "肌肉力 -> 球" },
+                { id: 3, name: "拉長橡皮筋", type: "shape", icon: "➰", desc: "力讓橡皮筋變長了！" },
+                { id: 4, name: "羽球殺球", type: "motion", icon: "🏸", desc: "力讓羽球改變方向且速度變快！", note: "肌肉力 -> 球拍 -> 羽球" },
+                { id: 5, name: "打棒球(揮棒)", type: "motion", icon: "🏏", desc: "力讓棒球改變飛行的方向！", note: "球棒撞擊 -> 球" },
+                { id: 6, name: "屁股坐沙發", type: "shape", icon: "🛋️", desc: "重力讓沙發凹下去了！" },
+                { id: 7, name: "守門員接球", type: "motion", icon: "🥅", desc: "力讓球停下來，速度變成 0！" },
+                { id: 8, name: "用力扭毛巾", type: "shape", icon: "🧣", desc: "力讓毛巾扭曲變形，水被擠出來！" },
+                { id: 9, name: "騎腳踏車煞車", type: "motion", icon: "🚲", desc: "摩擦力讓輪胎轉速變慢，最後停下來！" },
+                { id: 10, name: "踩扁鋁箔包", type: "shape", icon: "🧃", desc: "力讓鋁箔包變得扁扁的！" }
+            ];
+
+            const [quizItems, setQuizItems] = useState([]);
+            const [currentIndex, setCurrentIndex] = useState(0);
+            const [feedback, setFeedback] = useState(null);
+            const [score, setScore] = useState(0);
+            const [gameStatus, setGameStatus] = useState('start');
+
+            const startGame = () => {
+                const shuffled = shuffleArray(allEffectsItems);
+                setQuizItems(shuffled);
+                setCurrentIndex(0);
+                setScore(0);
+                setFeedback(null);
+                setGameStatus('playing');
+            };
+
+            const handleAnswer = (answerType) => {
+                const currentEffect = quizItems[currentIndex];
+                if (currentEffect.type === answerType) {
+                    setFeedback('correct');
+                    setScore(prev => prev + 1);
+                } else {
+                    setFeedback('incorrect');
+                }
+            };
+
+            const nextQuestion = () => {
+                if (currentIndex < quizItems.length - 1) {
+                    setCurrentIndex(prev => prev + 1);
+                    setFeedback(null);
+                } else {
+                    setGameStatus('finished');
+                }
+            };
+
+            return (
+                <div className="bg-white p-6 rounded-3xl shadow-xl min-h-[500px] flex flex-col">
+                    <SectionTitle title="力的魔術師：闖關大挑戰" icon={MagicWand} color="purple" />
+                    {gameStatus === 'start' && (
+                        <div className="flex-1 flex flex-col items-center justify-center animate-fade-in py-10">
+                            <div className="text-8xl mb-6">🎩</div>
+                            <h3 className="text-2xl font-bold text-gray-800 mb-4">準備好接受挑戰了嗎？</h3>
+                            <button onClick={startGame} className="px-10 py-4 bg-purple-600 text-white rounded-full text-2xl font-bold shadow-lg hover:bg-purple-700 hover:scale-105 transition-all animate-pulse-once">開始闖關</button>
+                        </div>
+                    )}
+                    {gameStatus === 'playing' && quizItems.length > 0 && (
+                        <div className="flex-1 flex flex-col items-center max-w-4xl mx-auto w-full">
+                            <div className="w-full flex justify-between text-gray-500 mb-2 font-bold"><span>第 {currentIndex + 1} / 10 題</span><span>得分：{score}</span></div>
+                            <div className="w-full bg-gray-200 h-3 rounded-full mb-6 overflow-hidden"><div className="bg-purple-500 h-full transition-all duration-500" style={{ width: `${((currentIndex + 1) / 10) * 100}%` }}></div></div>
+                            <div className="bg-purple-50 rounded-3xl p-6 md:p-8 w-full border-4 border-purple-100 shadow-inner relative animate-fade-in flex flex-col md:flex-row items-center gap-6 md:gap-12">
+                                <div className="flex-1 flex flex-col items-center justify-center text-center"><div className="text-8xl mb-4 transform hover:scale-110 transition-transform duration-300">{quizItems[currentIndex].icon}</div><h3 className="text-3xl font-black text-purple-900">{quizItems[currentIndex].name}</h3></div>
+                                <div className="flex-1 w-full">
+                                    {!feedback ? (
+                                        <div className="flex flex-col gap-4">
+                                            <p className="text-center md:text-left text-gray-600 font-bold mb-2">請問發生了什麼變化？</p>
+                                            <button onClick={() => handleAnswer('shape')} className="py-4 px-6 bg-white border-l-8 border-pink-400 text-pink-700 rounded-xl font-bold text-xl hover:bg-pink-50 hover:pl-8 transition-all shadow-sm flex items-center justify-between group"><span className="flex items-center gap-3"><span className="text-2xl">📐</span> 形狀改變</span><span className="opacity-0 group-hover:opacity-100 transition-opacity text-2xl">👉</span></button>
+                                            <button onClick={() => handleAnswer('motion')} className="py-4 px-6 bg-white border-l-8 border-blue-400 text-blue-700 rounded-xl font-bold text-xl hover:bg-blue-50 hover:pl-8 transition-all shadow-sm flex items-center justify-between group"><span className="flex items-center gap-3"><span className="text-2xl">🚀</span> 運動狀態改變</span><span className="opacity-0 group-hover:opacity-100 transition-opacity text-2xl">👉</span></button>
+                                        </div>
+                                    ) : (
+                                        <div className="animate-fade-in bg-white/60 p-6 rounded-2xl backdrop-blur-sm border border-purple-100">
+                                            <div className="flex items-center gap-3 mb-3"><div className={`text-3xl ${feedback === 'correct' ? 'text-green-500' : 'text-red-500'}`}>{feedback === 'correct' ? '🎉' : '🤔'}</div><div className={`text-xl font-bold ${feedback === 'correct' ? 'text-green-700' : 'text-red-600'}`}>{feedback === 'correct' ? '答對了！' : '答錯囉！'}</div></div>
+                                            <div className="mb-4"><span className="text-gray-500 text-sm">正確答案：</span><span className={`font-bold ml-2 ${quizItems[currentIndex].type === 'shape' ? 'text-pink-600' : 'text-blue-600'}`}>{quizItems[currentIndex].type === 'shape' ? '形狀改變' : '運動狀態改變'}</span></div>
+                                            <p className="text-gray-700 mb-2 font-medium leading-relaxed">{quizItems[currentIndex].desc}</p>
+                                            {quizItems[currentIndex].note && (<p className="text-sm text-gray-500 bg-gray-50 p-2 rounded mb-4">💡 {quizItems[currentIndex].note}</p>)}
+                                            <div className="flex justify-end mt-2"><button onClick={nextQuestion} className="px-6 py-2 bg-purple-600 text-white rounded-lg font-bold shadow-md hover:bg-purple-700 hover:shadow-lg transition-all flex items-center gap-2 transform active:scale-95">{currentIndex < 9 ? "下一題" : "看成績"} <Play className="w-4 h-4" /></button></div>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                    {gameStatus === 'finished' && (
+                        <div className="flex-1 flex flex-col items-center justify-center animate-fade-in py-10 text-center">
+                            <div className="text-8xl mb-4">🏆</div>
+                            <h3 className="text-3xl font-bold text-gray-800 mb-2">闖關完成！</h3>
+                            <p className="text-xl text-gray-600 mb-6">你的得分是</p>
+                            <div className="text-6xl font-black text-purple-600 mb-8">{score} / 10</div>
+                            <button onClick={startGame} className="px-8 py-3 bg-gray-200 text-gray-700 rounded-xl font-bold hover:bg-gray-300 transition-colors">再玩一次</button>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        // --- 模組：恢復力測試 (從原本彈性與浮力拆出) ---
+        const ElasticityLab = () => {
+            const rawElasticItems = [
+                { id: 1, name: "籃球", icon: "🏀", recovers: true, desc: "球有彈性，壓扁後會恢復！" },
+                { id: 2, name: "黏土", icon: "🟤", recovers: false, desc: "黏土沒有彈性，壓扁就扁了！" },
+                { id: 3, name: "彈簧", icon: "🌀", recovers: true, desc: "彈簧有彈性，壓扁後會彈回來！" },
+                { id: 4, name: "橡皮筋", icon: "➰", recovers: true, desc: "橡皮筋有彈性，拉長後會縮回！" },
+                { id: 5, name: "麵團", icon: "🥟", recovers: false, desc: "麵團沒有彈性，壓了就變形！" },
+                { id: 6, name: "黏土碗", icon: <ClayBowlUp />, recovers: false, desc: "黏土碗被壓扁，回不去了！" },
+                { id: 8, name: "紙團", icon: "📄", recovers: false, desc: "紙團被揉皺後，無法自己恢復！" },
+                { id: 9, name: "鋁罐", icon: "🥫", recovers: false, desc: "鋁罐被踩扁後，無法自己恢復！" },
+            ];
+
+            const [elasticItems, setElasticItems] = useState(() => shuffleArray(rawElasticItems));
+            const [pressingId, setPressingId] = useState(null);
+            const [deformedItems, setDeformedItems] = useState({});
+
+            const handlePress = (item) => {
+                if (pressingId) return;
+                setPressingId(item.id);
+                setTimeout(() => {
+                    setPressingId(null);
+                    if (!item.recovers) {
+                        setDeformedItems(prev => ({ ...prev, [item.id]: true }));
+                    }
+                }, 600);
+            };
+
+            const resetElasticity = () => {
+                setDeformedItems({});
+                setElasticItems(shuffleArray(rawElasticItems));
+            };
+
+            return (
+                <div className="bg-white p-6 rounded-3xl shadow-xl min-h-[500px]">
+                    <SectionTitle title="恢復力測試" icon={Droplet} color="teal" />
+                    <div className="animate-fade-in">
+                        <Instruction text="點擊物品，用手對它施力！觀察手放開後，它會「恢復原狀」還是「保持變形」？" />
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-6 p-4">
+                            {elasticItems.map(item => {
+                                const isGlobalPressing = pressingId !== null;
+                                const isCurrentPressing = pressingId === item.id;
+                                const isDeformed = deformedItems[item.id];
+
+                                return (
+                                    <button
+                                        key={item.id}
+                                        onClick={() => handlePress(item)}
+                                        className={`relative bg-teal-50 rounded-2xl border-4 border-teal-100 p-4 h-48 flex flex-col items-center justify-end transition-colors overflow-hidden group 
+                                            ${!isGlobalPressing ? 'hover:border-teal-300' : ''} 
+                                            ${isGlobalPressing && !isCurrentPressing ? 'cursor-default' : 'cursor-pointer'}
+                                        `}
+                                    >
+                                        <div className={`absolute top-0 left-1/2 transform -translate-x-1/2 text-6xl transition-all duration-300 z-10 ${isCurrentPressing ? 'translate-y-8 opacity-100' : '-translate-y-full opacity-0'}`}>👇</div>
+                                        <div className={`text-6xl mb-4 transition-transform origin-bottom duration-300 flex items-center justify-center 
+                                            ${isCurrentPressing ? 'scale-y-50' : ''} 
+                                            ${isDeformed ? 'scale-y-50 grayscale brightness-90' : ''} 
+                                            ${!isGlobalPressing && !isDeformed && item.recovers ? 'hover:scale-110' : ''}`}
+                                        >{item.icon}</div>
+                                        <span className="font-bold text-teal-800 text-lg">{item.name}</span>
+                                        {isDeformed && <span className="text-xs bg-orange-200 text-orange-800 px-2 py-1 rounded-full mt-2 font-bold animate-pulse-once">已變形</span>}
+                                        {!isDeformed && !isCurrentPressing && <span className="text-xs text-gray-400 mt-2">點擊測試</span>}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                        <div className="text-center mt-6"><button onClick={resetElasticity} className="px-6 py-2 bg-gray-200 text-gray-600 rounded-full font-bold hover:bg-gray-300">重置所有物品</button></div>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- 模組：沉浮實驗室 (加入日常用品、鐵板與進水模擬，改為2x5網格) ---
+        const BuoyancyLab = () => {
+            const floatItems = [
+                { id: 1, name: "實心黏土球", icon: <ClayBall />, floats: false, desc: "實心的黏土球比較重(密度大)，會沉下去！" },
+                { id: 2, name: "黏土碗(口朝上)", icon: <ClayBowlUp />, floats: true, desc: "做成碗的形狀，排開水的體積變大，浮起來了！", pushBehavior: "stay", pushDesc: "水跑進碗裡了！因為水的壓力，它浮不上來了。" },
+                { id: 3, name: "黏土碗(口朝下)", icon: <ClayBowlDown />, floats: true, desc: "碗口朝下包住了空氣，所以浮起來了！", pushBehavior: "rise", pushDesc: "碗裡的空氣讓它又慢慢浮起來了！" },
+                { id: 4, name: "木板(橫放)", icon: "▬", floats: true, desc: "木頭就是會浮起來！", pushBehavior: "rise", pushDesc: "木頭密度比水小，放手後就浮上來囉！" },
+                { id: 5, name: "塑膠筆", icon: "🖊️", floats: true, desc: "塑膠筆桿內部有空氣，且塑膠密度比水小，所以浮起來了！", pushBehavior: "rise", pushDesc: "塑膠比水輕，放手後就浮上來囉！" },
+                { id: 6, name: "平放的紙", icon: "📄", floats: true, desc: "紙張平放能排開較多水，且一開始沒吸滿水，會浮在表面！", pushBehavior: "stay", pushDesc: "紙張被壓入水中吸飽了水，變重就沉下去了！" },
+                { id: 7, name: "乒乓球", icon: "🏓", floats: true, desc: "乒乓球裡充滿空氣，重量極輕且體積大，非常容易浮起來！", pushBehavior: "rise", pushDesc: "充滿空氣的球浮力非常大，馬上就彈出水面了！" },
+                { id: 8, name: "玻璃彈珠", icon: "🔮", floats: false, desc: "玻璃彈珠密度大，雖然體積小但是很紮實，會立刻沉下去！" },
+                // ✨ 新增：鐵板
+                { id: 9, name: "鐵板", icon: "⬛", floats: false, desc: "鐵的密度比水大很多，所以不管怎麼放都會直接沉下去！" },
+            ];
+
+            const [floatResult, setFloatResult] = useState(null);
+            const [sinkingId, setSinkingId] = useState(null);
+            const [pushStatus, setPushStatus] = useState(null);
+            const [finalState, setFinalState] = useState(null);
+
+            const [boatStatus, setBoatStatus] = useState('floating');
+
+            const testBuoyancy = (item) => {
+                setFloatResult(null);
+                setSinkingId(item.id);
+                setPushStatus(null);
+                setFinalState(null);
+                setTimeout(() => {
+                    setFloatResult(item);
+                }, 1000);
+            };
+
+            const handlePushDown = () => {
+                if (!floatResult || !floatResult.floats) return;
+                setPushStatus('pushing');
+                setTimeout(() => {
+                    setPushStatus('pushed');
+                    if (floatResult.pushBehavior === 'rise') {
+                        setFinalState('floating');
+                    } else {
+                        setFinalState('sunken');
+                    }
+                }, 800);
+            };
+
+            const handleLeak = () => {
+                if (boatStatus !== 'floating') return;
+                setBoatStatus('filling');
+                setTimeout(() => {
+                    setBoatStatus('sunk_a_bit');
+                }, 1000);
+            };
+
+            const resetBoat = () => {
+                setBoatStatus('floating');
+            };
+
+            return (
+                <div className="bg-white p-6 rounded-3xl shadow-xl min-h-[500px]">
+                    <SectionTitle title="沉浮實驗室" icon={Droplet} color="blue" />
+
+                    <div className="animate-fade-in">
+                        <Instruction text="1. 點擊物品丟進水裡觀察浮沉。 2. 如果浮起來，試著把它壓下去！" />
+
+                        <div className="flex flex-col md:flex-row gap-8 mt-4">
+                            {/* ✨ 修改：左側物品列表，改為 2x5 網格排版 (grid-cols-2) */}
+                            <div className="grid grid-cols-3 gap-2 w-full md:w-1/3 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar content-start">
+                                {floatItems.map(item => (
+                                    <button
+                                        key={item.id}
+                                        onClick={() => testBuoyancy(item)}
+                                        className="p-2 bg-blue-50 rounded-xl border hover:bg-blue-100 flex flex-col items-center justify-center gap-1 shrink-0 h-20 transition-transform active:scale-95"
+                                    >
+                                        <span className="text-2xl flex items-center justify-center">{item.icon}</span>
+                                        <span className="font-bold text-blue-800 text-xs text-center leading-tight">{item.name}</span>
+                                    </button>
+                                ))}
+                            </div>
+
+                            {/* 右側：主實驗水缸 */}
+                            <div className="w-full md:w-2/3 bg-blue-200 rounded-b-3xl rounded-t-lg h-[300px] border-4 border-blue-300 relative overflow-hidden shadow-inner flex flex-col items-center">
+                                <div className="absolute top-0 left-0 w-full h-10 bg-blue-100/50"></div>
+                                <div className="absolute w-full h-full flex items-center justify-center pointer-events-none">
+                                    <span className="text-blue-400/30 text-6xl font-black">WATER</span>
+                                </div>
+
+                                {sinkingId && floatItems.find(i => i.id === sinkingId) && (
+                                    <div
+                                        key={sinkingId}
+                                        className={`absolute inset-x-0 w-full text-6xl transition-all top-4 flex justify-center z-10
+                                            ${!pushStatus && floatResult ? (floatResult.floats ? 'animate-float' : 'animate-sink') : ''}
+                                            ${pushStatus === 'pushing' ? 'animate-push-deep' : ''}
+                                            ${pushStatus === 'pushed' && finalState === 'floating' ? 'animate-rise-slow' : ''}
+                                            ${pushStatus === 'pushed' && finalState === 'sunken' ? 'top-[180px]' : ''}
+                                        `}
+                                    >
+                                        {floatItems.find(i => i.id === sinkingId).icon}
+                                        {pushStatus === 'pushing' && <div className="absolute -top-12 left-1/2 transform -translate-x-1/2 text-4xl">👇</div>}
+                                    </div>
+                                )}
+
+                                {floatResult && !pushStatus && (
+                                    <div className="absolute bottom-4 left-4 right-4 bg-white/95 p-3 rounded-xl text-center shadow-lg animate-fade-in flex flex-col gap-2 items-center z-20">
+                                        <div>
+                                            <span className={`font-bold text-xl mr-2 ${floatResult.floats ? 'text-blue-600' : 'text-gray-600'}`}>
+                                                {floatResult.floats ? "浮起來了！" : "沉下去了..."}
+                                            </span>
+                                            <span className="text-sm text-gray-700 block md:inline">{floatResult.desc}</span>
+                                        </div>
+                                        {floatResult.floats && floatResult.pushBehavior && (
+                                            <button
+                                                onClick={handlePushDown}
+                                                className="px-4 py-2 bg-blue-500 text-white rounded-lg font-bold hover:bg-blue-600 shadow-md text-sm animate-pulse-once"
+                                            >
+                                                👇 施力壓入水中看看！
+                                            </button>
+                                        )}
+                                    </div>
+                                )}
+
+                                {pushStatus === 'pushed' && (
+                                    <div className="absolute bottom-4 left-4 right-4 bg-yellow-50/95 p-3 rounded-xl text-center shadow-lg animate-fade-in border-2 border-yellow-200 z-20">
+                                        <p className="font-bold text-yellow-800 mb-1">實驗結果：</p>
+                                        <p className="text-gray-700 font-medium">{floatResult.pushDesc}</p>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* 知識小補帖（船隻進水動畫） */}
+                        <div className="mt-8 bg-blue-50 border-l-4 border-blue-500 p-5 md:p-6 rounded-r-2xl shadow-sm animate-fade-in">
+                            <h3 className="text-xl font-bold text-blue-800 mb-4 flex items-center gap-2">
+                                💡 知識小補帖：為什麼船進水以後，船身會沉下去一點點？
+                            </h3>
+
+                            <div className="flex flex-col md:flex-row gap-6 items-center">
+                                {/* 文字說明與按鈕 */}
+                                <div className="flex-1 text-gray-700 leading-relaxed font-medium">
+                                    <p className="mb-2">船能浮在水面，是因為它排開的水產生的<span className="font-bold text-blue-600">「浮力」</span>剛好等於船本身的<span className="font-bold text-red-600">「重力」</span>。</p>
+                                    <p>當船身進水時，<span className="font-bold text-red-600">整體的重量增加了！</span>為了產生更大的浮力來支撐這份重量，船就必須<span className="font-bold text-blue-600">沉入水中深一點，來排開更多的水</span>。這就是為什麼進水後船身會往下沉的原因。</p>
+
+                                    <div className="h-6 mt-1">
+                                        {boatStatus === 'sunk_a_bit' && <p className="text-sm text-red-500 font-bold animate-pulse-once">⚠️ 注意：如果進水太多，浮力無法支撐總重量，船就會沉沒喔！</p>}
+                                    </div>
+
+                                    <div className="mt-4 flex gap-3">
+                                        <button
+                                            onClick={handleLeak}
+                                            disabled={boatStatus !== 'floating'}
+                                            className="px-5 py-2.5 bg-blue-500 text-white rounded-xl font-bold shadow-md hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed transition-all active:scale-95 flex items-center gap-2"
+                                        >
+                                            🌊 模擬進水
+                                        </button>
+                                        <button
+                                            onClick={resetBoat}
+                                            disabled={boatStatus === 'floating'}
+                                            className="px-5 py-2.5 bg-white border-2 border-gray-300 text-gray-700 rounded-xl font-bold shadow-sm hover:bg-gray-50 disabled:opacity-50 transition-all active:scale-95"
+                                        >
+                                            修補並抽乾
+                                        </button>
+                                    </div>
+                                </div>
+
+                                {/* 動畫模擬水缸 */}
+                                <div className="w-full md:w-1/3 h-48 bg-blue-200 rounded-xl relative overflow-hidden border-4 border-blue-300 shadow-inner">
+                                    <div className="absolute inset-0 opacity-20 flex items-center justify-center text-4xl text-blue-500 font-black pointer-events-none">WATER</div>
+
+                                    <div className="absolute inset-0 w-full h-full animate-float pointer-events-none flex items-end justify-center pb-2">
+                                        <div
+                                            className="relative text-[5rem] transition-all duration-1000 ease-in-out"
+                                            style={{
+                                                transform: `translateY(${boatStatus === 'floating' ? '-20px' : '10px'}) ${boatStatus !== 'floating' ? 'rotate(4deg)' : 'rotate(0deg)'}`
+                                            }}
+                                        >
+                                            🚢
+                                            <div
+                                                className="absolute bottom-4 left-4 right-4 bg-blue-600/70 rounded-sm transition-all duration-1000 ease-in-out"
+                                                style={{
+                                                    height: boatStatus === 'floating' ? '0px' : '20px',
+                                                    opacity: boatStatus === 'floating' ? 0 : 1
+                                                }}
+                                            ></div>
+                                        </div>
+                                    </div>
+
+                                    <div className="absolute bottom-0 left-0 w-full h-16 bg-blue-400/70 backdrop-blur-[2px] border-t-2 border-blue-300 z-10"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            );
+        };
+
+        // --- 模組：尋找地心引力 (從原本摩擦與重力拆出) ---
+        const GravityLab = () => {
+            const rawGravityOptions = [
+                { id: 1, name: "瀑布往下流", isGravity: true, icon: "🌊" },
+                { id: 2, name: "蘋果掉下來", isGravity: true, icon: "🍎" },
+                { id: 3, name: "樹根往下長", isGravity: true, icon: "🌳" },
+                { id: 4, name: "氣球往上飛", isGravity: false, icon: "🎈" },
+                { id: 5, name: "磁鐵吸鐵釘", isGravity: false, icon: "🧲" },
+                { id: 6, name: "跳高後落下", isGravity: true, icon: "🏃" },
+            ];
+
+            const [gravityOptions, setGravityOptions] = useState(() => shuffleArray(rawGravityOptions));
+            const [gravitySelection, setGravitySelection] = useState([]);
+            const [gravityFeedback, setGravityFeedback] = useState({ show: false, isCorrect: false, message: "" });
+
+            const toggleGravitySelect = (id) => {
+                if (gravitySelection.includes(id)) {
+                    setGravitySelection(gravitySelection.filter(sid => sid !== id));
+                } else {
+                    setGravitySelection([...gravitySelection, id]);
+                }
+                setGravityFeedback({ show: false, isCorrect: false, message: "" });
+            };
+
+            const checkGravity = () => {
+                const correctIds = gravityOptions.filter(o => o.isGravity).map(o => o.id);
+                const isCorrect = correctIds.length === gravitySelection.length &&
+                    correctIds.every(id => gravitySelection.includes(id));
+
+                if (isCorrect) {
+                    setGravityFeedback({ show: true, isCorrect: true, message: "太棒了！你找到了所有地心引力的例子！🎉" });
+                } else {
+                    setGravityFeedback({ show: true, isCorrect: false, message: "再試試看！有些不是地心引力，或者你漏掉了喔！🤔" });
+                }
+            };
+
+            return (
+                <div className="bg-white p-6 rounded-3xl shadow-xl min-h-[500px]">
+                    <SectionTitle title="尋找地心引力" icon={Globe} color="red" />
+                    <div className="animate-fade-in">
+                        <Instruction text="請點選所有代表「地心引力」作用的圖片，選完按檢查！" />
+                        <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6 mt-4">
+                            {gravityOptions.map(opt => (
+                                <button key={opt.id} onClick={() => toggleGravitySelect(opt.id)} className={`p-4 rounded-xl border-4 transition-all flex flex-col items-center ${gravitySelection.includes(opt.id) ? 'border-red-400 bg-red-50 scale-105' : 'border-gray-100 hover:bg-gray-50'}`}>
+                                    <span className="text-4xl mb-2">{opt.icon}</span>
+                                    <span className="font-bold">{opt.name}</span>
+                                </button>
+                            ))}
+                        </div>
+                        <div className="text-center flex flex-col items-center gap-4">
+                            <button onClick={checkGravity} className="px-8 py-3 bg-red-500 text-white rounded-xl font-bold hover:bg-red-600 shadow-lg transition-transform active:scale-95">檢查答案</button>
+                            {gravityFeedback.show && (
+                                <div className={`text-lg font-bold p-3 rounded-lg animate-pulse-once ${gravityFeedback.isCorrect ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-800'}`}>
+                                    {gravityFeedback.message}
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- 模組：摩擦力大作戰 (從原本摩擦與重力拆出) ---
+        const FrictionLab = () => {
+            const frictionItems = [
+                { id: 1, name: "輪胎的紋路", type: "increase", icon: "🚙" },
+                { id: 2, name: "溜滑梯表面", type: "decrease", icon: "🛝" },
+                { id: 3, name: "加潤滑油", type: "decrease", icon: "🛢️" },
+                { id: 4, name: "鞋底的紋路", type: "increase", icon: "👟" },
+                { id: 5, name: "裝輪子推重物", type: "decrease", icon: "🛞" },
+                { id: 6, name: "腳踏車煞車", type: "increase", icon: "🛑" },
+            ];
+            const [frictionFeedback, setFrictionFeedback] = useState("");
+            const [frictionState, setFrictionState] = useState({});
+
+            const checkFriction = (itemId, type, guess) => {
+                const isCorrect = type === guess;
+                setFrictionState(prev => ({
+                    ...prev,
+                    [itemId]: { guess, isCorrect }
+                }));
+                if (isCorrect) setFrictionFeedback("答對了！");
+                else setFrictionFeedback("答錯囉！");
+            };
+
+            return (
+                <div className="bg-white p-6 rounded-3xl shadow-xl min-h-[500px]">
+                    <SectionTitle title="摩擦力大作戰" icon={Scale} color="orange" />
+                    <div className="animate-fade-in">
+                        <Instruction text="點擊物品，判斷它是為了「增加」還是「減少」摩擦力？" />
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                            {frictionItems.map(item => {
+                                const result = frictionState[item.id];
+                                const getBtnClass = (btnType) => {
+                                    let base = "px-3 py-1 border border-gray-300 rounded text-sm transition-colors ";
+                                    if (result && result.guess === btnType) {
+                                        return base + (result.isCorrect ? "bg-green-500 text-white border-green-500" : "bg-red-500 text-white border-red-500");
+                                    }
+                                    return base + "bg-white hover:bg-gray-100";
+                                };
+
+                                return (
+                                    <div key={item.id} className="p-3 border rounded-xl flex items-center justify-between bg-gray-50">
+                                        <div className="flex items-center gap-2">
+                                            <span className="text-2xl">{item.icon}</span>
+                                            <span className="font-bold">{item.name}</span>
+                                        </div>
+                                        <div className="flex gap-2">
+                                            <button onClick={() => checkFriction(item.id, item.type, 'increase')} className={getBtnClass('increase')}>增加 ⬆</button>
+                                            <button onClick={() => checkFriction(item.id, item.type, 'decrease')} className={getBtnClass('decrease')}>減少 ⬇</button>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                        <div className="mt-4 h-10 text-center font-bold text-orange-600 animate-pulse">{frictionFeedback}</div>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- 模組：滑坡大挑戰 (重力與摩擦力的綜合實驗) ---
+        const RampLab = () => {
+            const canvasRef = useRef(null);
+            const [material, setMaterial] = useState('wood');
+            const [angle, setAngle] = useState('med');
+            const [isSliding, setIsSliding] = useState(false);
+            const [feedback, setFeedback] = useState("");
+
+            const materials = {
+                ice: { name: "🧊 冰面", mu: 0.05, color: "#A5F3FC", desc: "非常光滑，摩擦力極小" },
+                wood: { name: "🪵 木板", mu: 0.35, color: "#DEB887", desc: "有些粗糙，摩擦力中等" },
+                sandpaper: { name: "🧽 砂紙", mu: 0.65, color: "#78716C", desc: "非常粗糙，摩擦力很大" }
+            };
+
+            const angles = {
+                low: { name: "平緩 (15°)", theta: 15 * Math.PI / 180, icon: "↘️" },
+                med: { name: "一般 (30°)", theta: 30 * Math.PI / 180, icon: "↘️" },
+                high: { name: "陡峭 (45°)", theta: 45 * Math.PI / 180, icon: "⬇️" }
+            };
+
+            const animRef = useRef({ pos: 0, v: 0, animId: null });
+
+            const draw = () => {
+                const canvas = canvasRef.current;
+                if (!canvas) return;
+                const ctx = canvas.getContext('2d');
+                const w = canvas.width;
+                const h = canvas.height;
+
+                ctx.clearRect(0, 0, w, h);
+
+                // 畫背景
+                ctx.fillStyle = "#F8FAFC";
+                ctx.fillRect(0, 0, w, h);
+
+                const bottomX = 500;
+                const bottomY = 320;
+                const rampLength = 400;
+                const currentAngle = angles[angle].theta;
+
+                const startX = bottomX - rampLength * Math.cos(currentAngle);
+                const startY = bottomY - rampLength * Math.sin(currentAngle);
+
+                // 畫滑坡底座
+                ctx.fillStyle = materials[material].color;
+                ctx.beginPath();
+                ctx.moveTo(startX, startY);
+                ctx.lineTo(bottomX, bottomY);
+                ctx.lineTo(startX, bottomY);
+                ctx.fill();
+
+                // 畫滑坡表面
+                ctx.strokeStyle = "#475569";
+                ctx.lineWidth = 6;
+                ctx.beginPath();
+                ctx.moveTo(startX, startY);
+                ctx.lineTo(bottomX, bottomY);
+                ctx.stroke();
+
+                // 畫箱子
+                const boxSize = 40;
+                const currentPos = animRef.current.pos;
+
+                const boxCenterX = startX + currentPos * Math.cos(currentAngle);
+                const boxCenterY = startY + currentPos * Math.sin(currentAngle);
+
+                ctx.save();
+                ctx.translate(boxCenterX, boxCenterY);
+                ctx.rotate(currentAngle);
+
+                // 箱子本體
+                ctx.fillStyle = "#F59E0B";
+                ctx.fillRect(-boxSize / 2, -boxSize, boxSize, boxSize);
+                ctx.strokeStyle = "#B45309";
+                ctx.lineWidth = 2;
+                ctx.strokeRect(-boxSize / 2, -boxSize, boxSize, boxSize);
+
+                ctx.font = "24px Arial";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText("📦", 0, -boxSize / 2);
+                ctx.restore();
+
+                // 畫地面
+                ctx.fillStyle = "#94A3B8";
+                ctx.fillRect(0, bottomY, w, h - bottomY);
+
+                if (isSliding) {
+                    updatePhysics();
+                }
+            };
+
+            const updatePhysics = () => {
+                const g = 0.8; // 模擬重力加速度
+                const theta = angles[angle].theta;
+                const mu = materials[material].mu;
+
+                // 物理核心：往下的分力減去摩擦力
+                const a = g * (Math.sin(theta) - mu * Math.cos(theta));
+
+                if (a <= 0 && animRef.current.pos === 0) {
+                    setIsSliding(false);
+                    setFeedback("❌ 摩擦力太大了，重力拉不動箱子！請增加坡度或換光滑的材質。");
+                    cancelAnimationFrame(animRef.current.animId);
+                    return;
+                }
+
+                animRef.current.v += a;
+                animRef.current.pos += animRef.current.v;
+
+                if (animRef.current.pos >= 400) {
+                    animRef.current.pos = 400; // 撞到地板
+                    setIsSliding(false);
+                    setFeedback(`✅ 抵達終點！你用了【${materials[material].name}】搭配【${angles[angle].name}】。`);
+                    cancelAnimationFrame(animRef.current.animId);
+                    draw();
+                } else {
+                    animRef.current.animId = requestAnimationFrame(draw);
+                }
+            };
+
+            const startSimulation = () => {
+                animRef.current = { pos: 0, v: 0, animId: null };
+                setIsSliding(true);
+                setFeedback("");
+            };
+
+            useEffect(() => {
+                // 如果沒有在滑動，確保箱子回到起點
+                if (!isSliding) {
+                    animRef.current = { pos: 0, v: 0, animId: null };
+                }
+                // 呼叫 draw() 繪製畫面，如果 isSliding 是 true，它就會啟動動畫物理迴圈！
+                draw();
+                return () => cancelAnimationFrame(animRef.current.animId);
+            }, [isSliding, material, angle]); // ✨ 這裡補上 isSliding，讓 React 知道狀態改變要啟動畫布
+
+            return (
+                <div className="bg-white p-6 rounded-3xl shadow-xl min-h-[500px]">
+                    <SectionTitle title="滑坡大挑戰：摩擦力 vs 重力" icon={Play} color="red" />
+                    <Instruction text="設定好坡度和材質後，按下「開始滑落」！看看箱子會一溜煙滑下，還是卡在半路？" />
+
+                    <div className="flex flex-col md:flex-row gap-6 mt-6">
+                        {/* 左側：控制面板 */}
+                        <div className="w-full md:w-1/3 flex flex-col gap-5">
+                            <div className="bg-red-50 p-4 rounded-2xl border-2 border-red-100">
+                                <h3 className="font-bold text-red-800 mb-3 text-lg">1. 選擇表面材質 (摩擦力)</h3>
+                                <div className="flex flex-col gap-2">
+                                    {Object.entries(materials).map(([key, data]) => (
+                                        <button
+                                            key={key}
+                                            disabled={isSliding}
+                                            onClick={() => setMaterial(key)}
+                                            className={`py-2 px-3 rounded-xl font-bold flex flex-col items-start transition-all border-2 ${material === key ? 'bg-red-500 text-white border-red-600 shadow-md scale-105' : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'}`}
+                                        >
+                                            <span>{data.name}</span>
+                                            <span className={`text-xs font-normal ${material === key ? 'text-red-100' : 'text-gray-500'}`}>{data.desc}</span>
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <div className="bg-orange-50 p-4 rounded-2xl border-2 border-orange-100">
+                                <h3 className="font-bold text-orange-800 mb-3 text-lg">2. 選擇坡度 (重力下滑力)</h3>
+                                <div className="flex gap-2">
+                                    {Object.entries(angles).map(([key, data]) => (
+                                        <button
+                                            key={key}
+                                            disabled={isSliding}
+                                            onClick={() => setAngle(key)}
+                                            className={`flex-1 py-3 rounded-xl font-bold flex flex-col items-center justify-center transition-all border-2 ${angle === key ? 'bg-orange-500 text-white border-orange-600 shadow-md scale-105' : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'}`}
+                                        >
+                                            <span className="text-xl">{data.icon}</span>
+                                            <span className="text-sm">{data.name}</span>
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <button
+                                onClick={startSimulation}
+                                disabled={isSliding}
+                                className={`w-full py-4 rounded-xl text-xl font-black flex justify-center items-center gap-2 transition-transform shadow-lg ${isSliding ? 'bg-gray-300 text-gray-500 cursor-not-allowed' : 'bg-green-500 text-white hover:bg-green-600 active:scale-95'}`}
+                            >
+                                {isSliding ? "滑落中..." : "👉 開始滑落！"}
+                            </button>
+                        </div>
+
+                        {/* 右側：畫布區塊 */}
+                        <div className="w-full md:w-2/3 bg-gray-50 rounded-2xl overflow-hidden shadow-inner border-4 border-gray-200 relative flex items-center justify-center min-h-[300px]">
+                            <canvas ref={canvasRef} width={600} height={400} className="w-full h-auto block max-w-full" />
+
+                            {/* ✨ 修正後的提示視窗：固定在底部灰色區塊並填滿 */}
+                            {feedback && (
+                                <div className="absolute bottom-0 inset-x-0 z-10 animate-fade-in">
+                                    <div className={`py-4 px-6 shadow-2xl font-bold text-center border-t-4 backdrop-blur-md ${feedback.includes('❌')
+                                        ? 'bg-red-50/90 text-red-900 border-red-400'
+                                        : 'bg-green-50/90 text-green-900 border-green-400'
+                                        }`}>
+                                        <p className="text-lg md:text-xl leading-relaxed">
+                                            {feedback}
+                                        </p>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- 模組：力的三要素 ---
+        const ThreeElements = () => {
+            const [score, setScore] = useState(0);
+            const [round, setRound] = useState(1);
+            const [attemptsLeft, setAttemptsLeft] = useState(3);
+            const [feedback, setFeedback] = useState("請瞄準前方的紅心靶牌！");
+            const [feedbackColor, setFeedbackColor] = useState("text-gray-600");
+
+            const [force, setForce] = useState(50);
+            const [contactY, setContactY] = useState(0);
+            const [direction, setDirection] = useState(0);
+
+            const canvasRef = useRef(null);
+            const requestRef = useRef(null);
+            const gameState = useRef('ready');
+            const autoResetTimer = useRef(null);
+            const forceBarRef = useRef(null);
+
+            const ball = useRef({ x: 0, y: 10, z: 0, vx: 0, vy: 0, vz: 0, trail: [], hitTarget: false, hitScore: 0 });
+            const target = useRef({ x: 0, z: 400, width: 80, height: 80 });
+
+            const GRAVITY = 0.5;
+            const FRICTION = 0.99;
+
+            const handleForceChange = (e) => {
+                if (attemptsLeft <= 0) return;
+                if (!forceBarRef.current) return;
+                const rect = forceBarRef.current.getBoundingClientRect();
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                const height = rect.height;
+                const relativeY = clientY - rect.top;
+                let percentage = 1 - (relativeY / height);
+                percentage = Math.max(0, Math.min(1, percentage));
+                setForce(Math.round(percentage * 100));
+            };
+
+            const adjustDirection = (delta) => {
+                if (gameState.current !== 'ready' || attemptsLeft <= 0) return;
+                setDirection(prev => {
+                    const newVal = prev + delta;
+                    return Math.max(-30, Math.min(30, newVal));
+                });
+            };
+
+            const startNewRound = (resetScore = false) => {
+                if (resetScore) {
+                    setScore(0);
+                    setRound(1);
+                } else {
+                    setRound(prev => prev + 1);
+                }
+                setAttemptsLeft(3);
+                setFeedback("新回合！靶牌位置移動了！");
+                setFeedbackColor("text-blue-600");
+
+                target.current = {
+                    x: (Math.random() - 0.5) * 300,
+                    z: 400 + Math.random() * 700,
+                    width: 70,
+                    height: 70
+                };
+
+                resetBall();
+            };
+
+            const resetBall = () => {
+                gameState.current = 'ready';
+                ball.current = { x: 0, y: 10, z: 0, vx: 0, vy: 0, vz: 0, trail: [], hitTarget: false, hitScore: 0 };
+                if (requestRef.current) cancelAnimationFrame(requestRef.current);
+                if (autoResetTimer.current) clearTimeout(autoResetTimer.current);
+                requestAnimationFrame(draw);
+            };
+
+            const swing = () => {
+                if (gameState.current !== 'ready' || attemptsLeft <= 0) return;
+
+                setAttemptsLeft(prev => prev - 1);
+                setFeedback("發射！");
+                setFeedbackColor("text-gray-600");
+
+                const speed = force * 0.25 + 10;
+                const verticalAngleDeg = 15 + (contactY * 40);
+                const verticalAngleRad = verticalAngleDeg * Math.PI / 180;
+                const horizontalAngleRad = direction * Math.PI / 180;
+
+                const vTotal = speed;
+                const vy = vTotal * Math.sin(verticalAngleRad);
+                const vForward = vTotal * Math.cos(verticalAngleRad);
+
+                const vx = vForward * Math.sin(horizontalAngleRad);
+                const vz = vForward * Math.cos(horizontalAngleRad);
+
+                ball.current = {
+                    x: 0, y: 10, z: 0,
+                    vx, vy, vz,
+                    trail: [],
+                    hitTarget: false,
+                    hitScore: 0
+                };
+
+                gameState.current = 'flying';
+                loop();
+            };
+
+            const loop = () => {
+                updatePhysics();
+                draw();
+
+                if (gameState.current === 'flying') {
+                    requestRef.current = requestAnimationFrame(loop);
+                } else if (gameState.current === 'landed') {
+                    checkResult();
+                    draw();
+                }
+            };
+
+            const updatePhysics = () => {
+                const b = ball.current;
+                const t = target.current;
+
+                const oldZ = b.z;
+
+                b.x += b.vx;
+                b.y += b.vy;
+                b.z += b.vz;
+                b.vx *= FRICTION;
+                b.vz *= FRICTION;
+                b.vy -= GRAVITY;
+
+                if (!b.hitTarget) {
+                    if ((oldZ <= t.z && b.z >= t.z) || (b.z >= t.z - 20 && b.z <= t.z + 20)) {
+                        let hitX = b.x;
+                        let hitY = b.y;
+                        if (b.vz > 0 && b.z >= t.z) {
+                            const ratio = (t.z - oldZ) / b.vz;
+                            if (ratio >= 0 && ratio <= 1) {
+                                hitX = (b.x - b.vx) + b.vx * ratio;
+                                hitY = (b.y - b.vy) + b.vy * ratio;
+                            }
+                        }
+
+                        const targetYCenter = 60;
+                        const targetHalfSize = t.width / 2;
+
+                        if (Math.abs(hitX - t.x) <= targetHalfSize && Math.abs(hitY - targetYCenter) <= targetHalfSize) {
+                            b.hitTarget = true;
+                            const dist = Math.hypot(hitX - t.x, hitY - targetYCenter);
+                            if (dist <= t.width * 0.1) b.hitScore = 100;
+                            else if (dist <= t.width * 0.25) b.hitScore = 80;
+                            else if (dist <= t.width * 0.35) b.hitScore = 50;
+                            else b.hitScore = 20;
+
+                            b.vz *= -0.2;
+                            b.vx *= 0.3;
+                            b.vy = (b.vy > 0) ? b.vy * -0.2 : b.vy * 0.5;
+                            b.z = t.z - 10;
+                        }
+                    }
+                }
+
+                if (b.y <= 0) {
+                    b.y = 0;
+                    if (Math.abs(b.vy) > 2) {
+                        b.vy *= -0.5;
+                        b.vx *= 0.8;
+                        b.vz *= 0.8;
+                    } else {
+                        b.vy = 0; b.vx = 0; b.vz = 0;
+                        gameState.current = 'landed';
+                    }
+                }
+
+                if (b.trail.length === 0 ||
+                    Math.abs(b.x - b.trail[b.trail.length - 1].x) > 5 ||
+                    Math.abs(b.y - b.trail[b.trail.length - 1].y) > 5 ||
+                    Math.abs(b.z - b.trail[b.trail.length - 1].z) > 20) {
+                    b.trail.push({ x: b.x, y: b.y, z: b.z });
+                }
+            };
+
+            const checkResult = () => {
+                const b = ball.current;
+                const t = target.current;
+
+                if (autoResetTimer.current) return;
+
+                setAttemptsLeft((currentAttempts) => {
+                    if (b.hitTarget) {
+                        setScore(prev => prev + b.hitScore);
+
+                        if (b.hitScore === 100) {
+                            setFeedback("🎯 完美命中紅心！ +100分");
+                            setFeedbackColor("text-green-600 font-bold");
+                        } else if (b.hitScore === 80) {
+                            setFeedback("🎯 漂亮！命中內圈！ +80分");
+                            setFeedbackColor("text-blue-600 font-bold");
+                        } else if (b.hitScore === 50) {
+                            setFeedback("🎯 命中外圍紅圈！ +50分");
+                            setFeedbackColor("text-yellow-600 font-bold");
+                        } else {
+                            setFeedback("🎯 擦邊上靶！ +20分");
+                            setFeedbackColor("text-orange-600 font-bold");
+                        }
+
+                        autoResetTimer.current = setTimeout(() => {
+                            setRound((currentRound) => {
+                                if (currentRound >= 5) {
+                                    setFeedback("🏆 遊戲結束！請看上方總分，並按下方按鈕重新開始。");
+                                    setFeedbackColor("text-purple-600 font-bold");
+                                    setAttemptsLeft(0);
+                                } else {
+                                    startNewRound();
+                                }
+                                return currentRound;
+                            });
+                            autoResetTimer.current = null;
+                        }, 2000);
+
+                    } else {
+                        let hint = "未命中... ";
+                        const xAtTarget = b.z > 0 ? (b.x / b.z) * t.z : b.x;
+                        const isDirectionOk = Math.abs(xAtTarget - t.x) < (t.width / 2 + 10);
+
+                        if (isDirectionOk) {
+                            if (b.z < t.z - 40) hint += "太近了！(力量加大一點) ";
+                            else hint += "方向很準，但高度不對！(請微調作用點或力道) ";
+                        } else {
+                            if (b.z < t.z - 40) hint += "距離太近 ";
+                            else if (b.z > t.z + 100) hint += "距離太遠 ";
+
+                            if (xAtTarget < t.x - 20) hint += "偏左(往右修) ";
+                            else if (xAtTarget > t.x + 20) hint += "偏右(往左修) ";
+                        }
+
+                        setFeedback(hint);
+                        setFeedbackColor("text-orange-600");
+
+                        if (currentAttempts <= 0) {
+                            setRound((currentRound) => {
+                                if (currentRound >= 5) {
+                                    setFeedback("🏆 遊戲結束！請看上方總分，並按下方按鈕重新開始。");
+                                    setFeedbackColor("text-purple-600 font-bold");
+                                } else {
+                                    setFeedback("😭 本回合結束，請按「下一回合」");
+                                    setFeedbackColor("text-red-600 font-bold");
+                                }
+                                return currentRound;
+                            });
+                        } else {
+                            autoResetTimer.current = setTimeout(() => {
+                                resetBall();
+                                setFeedback(`調整參數，再來一次！(本回合剩餘 ${currentAttempts} 球)`);
+                                setFeedbackColor("text-blue-500");
+                                autoResetTimer.current = null;
+                            }, 2000);
+                        }
+                    }
+
+                    return currentAttempts;
+                });
+            };
+
+            const draw = () => {
+                const canvas = canvasRef.current;
+                if (!canvas) return;
+                const ctx = canvas.getContext('2d');
+                const width = canvas.width;
+                const height = canvas.height;
+
+                const horizonY = height * 0.35;
+                const centerX = width / 2;
+                const fov = 400;
+                const homeBaseY = height * 0.9;
+
+                const project = (x, y, z) => {
+                    const scale = fov / (fov + z);
+                    const sx = centerX + x * scale;
+                    const groundY = horizonY + (homeBaseY - horizonY) * scale;
+                    const sy = groundY - (y * scale);
+                    return { x: sx, y: sy, scale, groundY };
+                };
+
+                ctx.clearRect(0, 0, width, height);
+                const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
+                skyGrad.addColorStop(0, "#60A5FA");
+                skyGrad.addColorStop(0.4, "#E0F7FA");
+                skyGrad.addColorStop(0.4, "#22C55E");
+                skyGrad.addColorStop(1, "#15803D");
+                ctx.fillStyle = skyGrad;
+                ctx.fillRect(0, 0, width, height);
+
+                ctx.beginPath();
+                ctx.moveTo(0, horizonY);
+                ctx.lineTo(width, horizonY);
+                ctx.strokeStyle = "rgba(255,255,255,0.5)";
+                ctx.stroke();
+
+                ctx.strokeStyle = "rgba(255, 255, 255, 0.3)";
+                ctx.lineWidth = 1;
+                for (let z = 100; z <= 1000; z += 100) {
+                    const pLeft = project(-1000, 0, z);
+                    const pRight = project(1000, 0, z);
+                    ctx.beginPath();
+                    if (pLeft.groundY > horizonY) {
+                        ctx.moveTo(pLeft.x, pLeft.groundY);
+                        ctx.lineTo(pRight.x, pRight.groundY);
+                        ctx.stroke();
+                        if (z % 200 === 0) {
+                            const pText = project(350, 0, z);
+                            ctx.fillStyle = "rgba(255,255,255,0.5)";
+                            ctx.font = "10px Arial";
+                            ctx.fillText(z + "m", pText.x, pText.groundY);
+                        }
+                    }
+                }
+
+                const t = target.current;
+                const tPos = project(t.x, 0, t.z);
+                const scale = tPos.scale;
+
+                ctx.fillStyle = "#555";
+                const stickW = 6 * scale;
+                const stickH = 60 * scale;
+                ctx.fillRect(tPos.x - stickW / 2, tPos.groundY - stickH, stickW, stickH);
+
+                const boardSize = t.width * scale;
+                const boardY = tPos.groundY - stickH - (boardSize / 2);
+
+                ctx.fillStyle = "white";
+                ctx.shadowColor = "rgba(0,0,0,0.3)";
+                ctx.shadowBlur = 10;
+                ctx.fillRect(tPos.x - boardSize / 2, boardY, boardSize, boardSize);
+                ctx.shadowBlur = 0;
+
+                ctx.strokeStyle = "#333";
+                ctx.lineWidth = 2;
+                ctx.strokeRect(tPos.x - boardSize / 2, boardY, boardSize, boardSize);
+
+                const centerY = boardY + boardSize / 2;
+
+                ctx.fillStyle = "#DC2626";
+                ctx.beginPath();
+                ctx.arc(tPos.x, centerY, boardSize * 0.35, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = "white";
+                ctx.beginPath();
+                ctx.arc(tPos.x, centerY, boardSize * 0.25, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = "#DC2626";
+                ctx.beginPath();
+                ctx.arc(tPos.x, centerY, boardSize * 0.1, 0, Math.PI * 2);
+                ctx.fill();
+
+                const b = ball.current;
+                const bPos = project(b.x, b.y, b.z);
+                const shadowScale = bPos.scale * (1 - Math.min(b.y, 300) / 400);
+
+                if (bPos.groundY > horizonY) {
+                    ctx.fillStyle = "rgba(0,0,0,0.3)";
+                    ctx.beginPath();
+                    ctx.ellipse(bPos.x, bPos.groundY, 15 * shadowScale, 5 * shadowScale, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                if (b.trail.length > 0) {
+                    ctx.beginPath();
+                    ctx.strokeStyle = "rgba(255, 255, 255, 0.8)";
+                    ctx.lineWidth = 2;
+                    let first = true;
+                    b.trail.forEach(pt => {
+                        const ptPos = project(pt.x, pt.y, pt.z);
+                        if (first) { ctx.moveTo(ptPos.x, ptPos.y); first = false; }
+                        else { ctx.lineTo(ptPos.x, ptPos.y); }
+                    });
+                    ctx.lineTo(bPos.x, bPos.y);
+                    ctx.stroke();
+                }
+
+                ctx.fillStyle = "white";
+                ctx.beginPath();
+                ctx.arc(bPos.x, bPos.y, 10 * bPos.scale, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = "#333";
+                ctx.lineWidth = 1;
+                ctx.stroke();
+
+                if (bPos.y < 0) {
+                    ctx.fillStyle = "red";
+                    ctx.font = "20px Arial";
+                    ctx.textAlign = "center";
+                    ctx.fillText("⬆", bPos.x, 30);
+                }
+
+                if (gameState.current === 'ready') {
+                    const r = direction * Math.PI / 180;
+                    const aimLen = 150;
+                    const aimX = Math.sin(r) * aimLen;
+                    const aimZ = Math.cos(r) * aimLen;
+
+                    const startP = project(0, 0, 0);
+                    const endP = project(aimX, 0, aimZ);
+
+                    ctx.strokeStyle = "yellow";
+                    ctx.setLineDash([5, 5]);
+                    ctx.beginPath();
+                    ctx.moveTo(startP.x, startP.groundY);
+                    ctx.lineTo(endP.x, endP.groundY);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+
+                    ctx.fillStyle = "yellow";
+                    ctx.beginPath();
+                    ctx.arc(endP.x, endP.groundY, 4, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                if (gameState.current === 'landed') {
+                    const dist = Math.hypot(b.x - t.x, b.z - t.z);
+                    ctx.fillStyle = "white";
+                    ctx.strokeStyle = "black";
+                    ctx.lineWidth = 3;
+                    ctx.font = "bold 16px Arial";
+                    ctx.textAlign = "center";
+                    const labelY = bPos.y - 20;
+                    ctx.strokeText(`${Math.round(dist / 10)}m`, bPos.x, labelY);
+                    ctx.fillText(`${Math.round(dist / 10)}m`, bPos.x, labelY);
+
+                    ctx.strokeStyle = "red";
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    const size = 10 * bPos.scale;
+                    ctx.moveTo(bPos.x - size, bPos.groundY - size);
+                    ctx.lineTo(bPos.x + size, bPos.groundY + size);
+                    ctx.moveTo(bPos.x + size, bPos.groundY - size);
+                    ctx.lineTo(bPos.x - size, bPos.groundY + size);
+                    ctx.stroke();
+                }
+            };
+
+            useEffect(() => {
+                startNewRound(true);
+                return () => {
+                    if (requestRef.current) cancelAnimationFrame(requestRef.current);
+                    if (autoResetTimer.current) clearTimeout(autoResetTimer.current);
+                };
+            }, []);
+
+            useEffect(() => {
+                if (gameState.current === 'ready') draw();
+            }, [direction]);
+
+            const handleContactClick = (e) => {
+                const rect = e.target.getBoundingClientRect();
+                const y = e.clientY - rect.top;
+                const h = rect.height;
+                const val = ((y / h) - 0.5) * 2;
+                setContactY(Math.max(-1, Math.min(1, val)));
+            };
+
+            return (
+                <div className="bg-white p-6 rounded-3xl shadow-xl">
+                    <SectionTitle title="力的三要素：大小、方向、作用點" icon={Move} color="indigo" />
+                    <Instruction text="調整「大小、方向、作用點」，瞄準前方的紅心靶牌！(必須準確打在靶面上才算分)" />
+
+                    <div className="flex justify-between items-center bg-indigo-900 text-white p-4 rounded-xl mb-4 shadow-lg">
+                        <div className="text-center">
+                            <div className="text-xs text-indigo-300">回合</div>
+                            <div className="text-2xl font-bold">{round}</div>
+                        </div>
+                        <div className="text-center flex-1">
+                            <div className="text-xl font-bold text-yellow-400">{score} 分</div>
+                            <div className={`text-sm ${feedbackColor} bg-white px-2 py-1 rounded mt-1 inline-block font-bold`}>{feedback}</div>
+                        </div>
+                        <div className="text-center">
+                            <div className="text-xs text-indigo-300">剩餘球數</div>
+                            <div className="text-2xl font-bold flex gap-1 justify-center">
+                                {[...Array(Math.max(0, attemptsLeft))].map((_, i) => <span key={`r-${i}`}>⚾</span>)}
+                                {[...Array(Math.max(0, 3 - attemptsLeft))].map((_, i) => <span key={`m-${i}`} className="opacity-30">⚾</span>)}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="flex flex-col md:flex-row h-[520px] gap-4">
+                        <div className={`w-full md:w-28 bg-indigo-50 rounded-2xl p-4 flex flex-col items-center border border-indigo-100 relative shadow-sm transition-opacity ${attemptsLeft <= 0 ? 'opacity-50' : 'opacity-100'}`}>
+                            <label className="font-bold text-indigo-900 mb-2 whitespace-nowrap">力的大小</label>
+                            <div className="text-3xl font-black text-red-600 mb-3 drop-shadow-sm">{force}</div>
+                            <div
+                                ref={forceBarRef}
+                                className="flex-1 w-16 relative cursor-pointer group bg-gray-300 overflow-hidden"
+                                style={{ clipPath: 'polygon(0 0, 100% 0, 50% 100%)' }}
+                                onMouseDown={(e) => { e.preventDefault(); handleForceChange(e); }}
+                                onMouseMove={(e) => { if (e.buttons === 1) handleForceChange(e); }}
+                                onTouchStart={(e) => handleForceChange(e)}
+                                onTouchMove={(e) => handleForceChange(e)}
+                            >
+                                <div
+                                    className="absolute bottom-0 left-0 w-full bg-gradient-to-t from-blue-500 via-purple-500 to-red-500 transition-all duration-75"
+                                    style={{ height: `${force}%` }}
+                                ></div>
+                                <div className="absolute inset-0 flex flex-col justify-between py-4 pointer-events-none opacity-40">
+                                    <div className="w-full border-b-2 border-white"></div>
+                                    <div className="w-full border-b-2 border-white"></div>
+                                    <div className="w-full border-b-2 border-white"></div>
+                                </div>
+                            </div>
+                            <div className="mt-3 text-xs text-gray-500 font-bold">拖曳調整</div>
+                        </div>
+
+                        <div className="flex-1 relative bg-gray-900 rounded-2xl overflow-hidden border-4 border-indigo-200 shadow-inner">
+                            <canvas
+                                ref={canvasRef}
+                                width={600}
+                                height={400}
+                                className="w-full h-full object-cover"
+                            />
+
+                            <div className="absolute top-4 left-1/2 transform -translate-x-1/2 bg-black/40 px-4 py-1 rounded-full text-white text-sm backdrop-blur-sm pointer-events-none border border-white/20">
+                                瞄準方向: {direction > 0 ? `右 ${direction}°` : direction < 0 ? `左 ${Math.abs(direction)}°` : '正中 0°'}
+                            </div>
+
+                            <div className="absolute bottom-4 right-4 flex gap-2">
+                                {attemptsLeft > 0 ? (
+                                    <button
+                                        onClick={swing}
+                                        className="px-8 py-3 bg-gradient-to-r from-red-500 to-orange-500 hover:from-red-600 hover:to-orange-600 text-white rounded-full font-bold shadow-lg transition-transform active:scale-95 flex items-center gap-2 animate-pulse-once border-2 border-white/20 text-xl"
+                                    >
+                                        🔥 發射！
+                                    </button>
+                                ) : (
+                                    <button
+                                        onClick={() => startNewRound(round >= 5)}
+                                        className="px-6 py-3 bg-blue-500 hover:bg-blue-600 text-white rounded-full font-bold shadow-lg flex items-center gap-2 border-2 border-white/20"
+                                    >
+                                        {round >= 5 ? "🏆 重新開始" : "🔄 下一回合"}
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+
+                        <div className={`w-full md:w-56 bg-indigo-50 rounded-2xl p-4 flex flex-col items-center justify-between border border-indigo-100 gap-2 shadow-sm transition-opacity ${attemptsLeft <= 0 ? 'opacity-50' : 'opacity-100'}`}>
+                            <div className="flex flex-col items-center gap-2">
+                                <label className="font-bold text-indigo-900">作用點 (高低)</label>
+                                <div
+                                    className={`relative w-24 h-24 rounded-full bg-white border-4 border-gray-300 shadow-inner hover:shadow-md transition-shadow overflow-hidden group ${attemptsLeft <= 0 ? 'cursor-not-allowed' : 'cursor-pointer'}`}
+                                    onClick={attemptsLeft > 0 ? handleContactClick : undefined}
+                                >
+                                    <div className="absolute w-full h-full border-2 border-dashed border-red-200 rounded-full opacity-50 pointer-events-none"></div>
+                                    <div className="absolute top-0 left-0 w-full h-full flex items-center justify-center pointer-events-none opacity-20 text-6xl select-none">⚾</div>
+                                    <div
+                                        className="absolute left-1/2 w-5 h-5 bg-red-600 rounded-full transform -translate-x-1/2 -translate-y-1/2 shadow-lg border-2 border-white transition-all duration-200 group-hover:scale-110"
+                                        style={{ top: `${(contactY + 1) / 2 * 100}%` }}
+                                    ></div>
+                                </div>
+                                <div className="text-xs font-bold text-blue-600 bg-blue-50 px-2 py-1 rounded">
+                                    {contactY < -0.2 ? "滾地球" : contactY > 0.2 ? "高飛球" : "平飛球"}
+                                </div>
+                            </div>
+
+                            <hr className="w-full border-indigo-200 my-1" />
+
+                            <div className="w-full flex flex-col items-center gap-2">
+                                <label className="font-bold text-indigo-900 text-base">力的方向</label>
+                                <div className="flex gap-2 w-full">
+                                    <button
+                                        onClick={() => adjustDirection(-2)}
+                                        disabled={attemptsLeft <= 0}
+                                        className="flex-1 py-3 bg-white border-2 border-indigo-200 rounded-xl font-bold text-indigo-700 hover:bg-indigo-100 active:scale-95 transition-all shadow-sm"
+                                    >
+                                        ⬅ 左
+                                    </button>
+                                    <button
+                                        onClick={() => adjustDirection(2)}
+                                        disabled={attemptsLeft <= 0}
+                                        className="flex-1 py-3 bg-white border-2 border-indigo-200 rounded-xl font-bold text-indigo-700 hover:bg-indigo-100 active:scale-95 transition-all shadow-sm"
+                                    >
+                                        右 ➡
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- 模組：真空墜落挑戰 (加入科學史觀點) ---
+        const VacuumDrop = () => {
+            const canvasRef = useRef(null);
+            const [environment, setEnvironment] = useState('earth');
+            const [isSimulating, setIsSimulating] = useState(false);
+            const [result, setResult] = useState("");
+
+            const animRef = useRef({
+                hammerY: 50,
+                featherY: 50,
+                hammerV: 0,
+                featherV: 0,
+                animId: null
+            });
+
+            const draw = () => {
+                const canvas = canvasRef.current;
+                if (!canvas) return;
+                const ctx = canvas.getContext('2d');
+                const width = canvas.width;
+                const height = canvas.height;
+                const groundY = height - 40;
+
+                ctx.clearRect(0, 0, width, height);
+
+                const gradient = ctx.createLinearGradient(0, 0, 0, height);
+                if (environment === 'earth') {
+                    gradient.addColorStop(0, '#87CEEB');
+                    gradient.addColorStop(1, '#E0F7FA');
+                } else {
+                    gradient.addColorStop(0, '#0F172A');
+                    gradient.addColorStop(1, '#334155');
+                }
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, width, height);
+
+                ctx.fillStyle = environment === 'earth' ? '#4ADE80' : '#94A3B8';
+                ctx.fillRect(0, groundY, width, 40);
+
+                if (environment === 'moon') {
+                    ctx.fillStyle = '#FFF';
+                    for (let i = 0; i < 10; i++) ctx.fillRect(Math.random() * width, Math.random() * height / 2, 2, 2);
+                }
+
+                const drawEmoji = (x, y, emoji, size) => {
+                    ctx.font = `${size}px serif`;
+                    ctx.textAlign = 'center';
+                    ctx.fillText(emoji, x, y);
+                };
+
+                const { hammerY, featherY } = animRef.current;
+                drawEmoji(width / 3, hammerY, "🔨", 60);
+                drawEmoji(width * 2 / 3, featherY, "🪶", 60);
+
+                if (hammerY >= groundY - 10 && featherY >= groundY - 10) {
+                    setIsSimulating(false);
+                    cancelAnimationFrame(animRef.current.animId);
+                    if (environment === 'earth') {
+                        setResult("這就是亞里斯多德看到的現象！空氣阻力讓羽毛飄得慢，鐵鎚掉得快！");
+                    } else {
+                        setResult("伽利略是對的！在真空(月球)中沒有空氣阻力，不管多重都同時落地！");
+                    }
+                } else if (isSimulating) {
+                    updatePhysics();
+                    animRef.current.animId = requestAnimationFrame(draw);
+                }
+            };
+
+            const updatePhysics = () => {
+                const groundY = canvasRef.current.height - 50;
+                const gravity = environment === 'earth' ? 0.5 : 0.15;
+                const airResistanceFeather = environment === 'earth' ? 0.05 : 0;
+                const airResistanceHammer = environment === 'earth' ? 0.001 : 0;
+
+                let { hammerY, featherY, hammerV, featherV } = animRef.current;
+
+                if (hammerY < groundY) {
+                    hammerV += gravity - (hammerV * airResistanceHammer);
+                    hammerY += hammerV;
+                } else {
+                    hammerY = groundY;
+                }
+
+                if (featherY < groundY) {
+                    featherV += gravity - (featherV * airResistanceFeather);
+                    featherY += featherV;
+                } else {
+                    featherY = groundY;
+                }
+
+                animRef.current = { ...animRef.current, hammerY, featherY, hammerV, featherV };
+            };
+
+            const startSimulation = () => {
+                animRef.current = {
+                    hammerY: 60,
+                    featherY: 60,
+                    hammerV: 0,
+                    featherV: 0,
+                    animId: null
+                };
+                setIsSimulating(true);
+                setResult("");
+            };
+
+            useEffect(() => {
+                draw();
+                return () => cancelAnimationFrame(animRef.current.animId);
+            }, [isSimulating, environment]);
+
+            return (
+                <div className="bg-white p-6 rounded-3xl shadow-xl min-h-[500px]">
+                    <SectionTitle title="真空墜落挑戰：科學家的對決" icon={Globe} color="blue" />
+
+                    {/* ✨ 新增：歷史觀點區塊 */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6 animate-fade-in">
+                        <div className="bg-orange-50 p-5 rounded-2xl border-2 border-orange-200 shadow-sm relative overflow-hidden group">
+                            <div className="absolute -right-2 -top-2 text-6xl opacity-20 group-hover:scale-110 transition-transform duration-300">🧔</div>
+                            <h4 className="font-bold text-orange-800 text-lg flex items-center gap-2 mb-2">🧔 亞里斯多德的猜想</h4>
+                            <p className="text-orange-900 font-bold text-xl mb-1">「重的東西掉得比較快！」</p>
+                            <p className="text-orange-700 text-sm leading-relaxed">我們平常看到的現象的確是這樣。但其實是因為「空氣阻力」把輕的羽毛托住了，造成了這個錯覺。</p>
+                        </div>
+                        <div className="bg-blue-50 p-5 rounded-2xl border-2 border-blue-200 shadow-sm relative overflow-hidden group">
+                            <div className="absolute -right-2 -top-2 text-6xl opacity-20 group-hover:scale-110 transition-transform duration-300">🔭</div>
+                            <h4 className="font-bold text-blue-800 text-lg flex items-center gap-2 mb-2">🔭 伽利略的偉大發現</h4>
+                            <p className="text-blue-900 font-bold text-xl mb-1">「如果沒有空氣，輕重同時落地！」</p>
+                            <p className="text-blue-700 text-sm leading-relaxed">傳說他在比薩斜塔做過實驗。後來阿波羅15號太空人在真空的月球上，同時丟下鐵鎚和羽毛，完美證明了他才是對的！</p>
+                        </div>
+                    </div>
+
+                    <Instruction text="請切換下方的環境，親自驗證看看兩位科學家誰說得對！" />
+
+                    <div className="flex flex-col md:flex-row gap-6 mt-4">
+                        <div className="w-full md:w-1/3 flex flex-col gap-4">
+                            <div className="bg-gray-100 p-4 rounded-2xl">
+                                <h3 className="font-bold text-gray-700 mb-3">1. 選擇環境</h3>
+                                <div className="flex gap-2">
+                                    <button
+                                        onClick={() => setEnvironment('earth')}
+                                        className={`flex-1 py-3 rounded-xl font-bold flex flex-col items-center gap-1 transition-all ${environment === 'earth' ? 'bg-orange-500 text-white shadow-lg scale-105' : 'bg-white text-gray-600'}`}
+                                    >
+                                        <Globe size={20} /> 地球 (有空氣)
+                                    </button>
+                                    <button
+                                        onClick={() => setEnvironment('moon')}
+                                        className={`flex-1 py-3 rounded-xl font-bold flex flex-col items-center gap-1 transition-all ${environment === 'moon' ? 'bg-blue-600 text-white shadow-lg scale-105' : 'bg-white text-gray-600'}`}
+                                    >
+                                        <Moon size={20} /> 月球 (真空)
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div className="bg-gray-100 p-4 rounded-2xl">
+                                <h3 className="font-bold text-gray-700 mb-3">2. 開始實驗</h3>
+                                <button
+                                    onClick={startSimulation}
+                                    disabled={isSimulating}
+                                    className={`w-full py-4 rounded-xl text-xl font-bold flex justify-center items-center gap-2 ${isSimulating ? 'bg-gray-300 cursor-not-allowed' : 'bg-green-500 text-white hover:bg-green-600 shadow-green-200 shadow-lg'}`}
+                                >
+                                    <Play size={24} /> 3, 2, 1 落下！
+                                </button>
+                            </div>
+
+                            {result && (
+                                <div className="bg-yellow-100 p-4 rounded-2xl border-2 border-yellow-300 animate-fade-in shadow-sm">
+                                    <p className="text-yellow-800 font-bold leading-relaxed">{result}</p>
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="w-full md:w-2/3 bg-gray-50 rounded-2xl overflow-hidden shadow-inner border-4 border-gray-200 relative">
+                            <canvas ref={canvasRef} width={600} height={400} className="w-full h-auto block" />
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- 模組四：大自然速度王 ---
+        const SpeedRace = () => {
+            const canvasRef = useRef(null);
+            const [racing, setRacing] = useState(false);
+            const [finished, setFinished] = useState(false);
+            const racersRef = useRef([]);
+
+            const allPossibleRacers = [
+                { id: 'plane', name: '飛機', icon: '✈️', speed: 15.0, realSpeed: '900 km/h', x: 50 },
+                { id: 'falcon', name: '游隼', icon: '🦅', speed: 11.0, realSpeed: '320 km/h', x: 50 },
+                { id: 'hsr', name: '高鐵', icon: '🚄', speed: 10.5, realSpeed: '300 km/h', x: 50 },
+                { id: 'hit_ball', name: '擊球', icon: '☄️', speed: 9.5, realSpeed: '180 km/h', x: 50 }, // ✨ 新增：擊球
+                { id: 'pitch_ball', name: '投球', icon: '⚾', speed: 9.0, realSpeed: '150 km/h', x: 50 }, // ✨ 新增：投球
+                { id: 'cheetah', name: '獵豹', icon: '🐆', speed: 8.5, realSpeed: '120 km/h', x: 50 },
+                { id: 'gazelle', name: '羚羊', icon: '🦌', speed: 7.0, realSpeed: '80 km/h', x: 50 },
+                { id: 'horse', name: '馬', icon: '🐎', speed: 6.5, realSpeed: '70 km/h', x: 50 },
+                { id: 'ship', name: '郵輪', icon: '🚢', speed: 4.5, realSpeed: '40 km/h', x: 50 },
+                { id: 'human', name: '人類', icon: '🏃', speed: 3.5, realSpeed: '24 km/h', x: 50 },
+                { id: 'turtle', name: '烏龜', icon: '🐢', speed: 1.0, realSpeed: '1 km/h', x: 50 },
+            ];
+
+            const getRandomRacers = () => {
+                const shuffled = shuffleArray([...allPossibleRacers]);
+                return shuffled.slice(0, 5).map(r => ({ ...r, time: 0, x: 730 }));
+            };
+
+            const [racers, setRacers] = useState(getRandomRacers);
+
+            const handleDragStart = (e, index) => {
+                e.dataTransfer.setData("dragIndex", index);
+            };
+
+            const handleDragOver = (e) => {
+                e.preventDefault();
+            };
+
+            const handleDrop = (e, dropIndex) => {
+                e.preventDefault();
+                const dragIndex = parseInt(e.dataTransfer.getData("dragIndex"));
+                if (dragIndex === dropIndex) return;
+
+                const newRacers = [...racers];
+                const [removed] = newRacers.splice(dragIndex, 1);
+                newRacers.splice(dropIndex, 0, removed);
+
+                setRacers(newRacers);
+            };
+
+            const resetRace = () => {
+                setRacing(false);
+                setFinished(false);
+                setRacers(getRandomRacers());
+            };
+
+            const startRace = () => {
+                racersRef.current = JSON.parse(JSON.stringify(racers));
+                setRacing(true);
+                setFinished(false);
+            };
+
+            useEffect(() => {
+                racersRef.current = JSON.parse(JSON.stringify(racers));
+                if (!racing) {
+                    drawRace();
+                }
+            }, [racers]);
+
+            const drawRace = () => {
+                const canvas = canvasRef.current;
+                if (!canvas) return;
+                const ctx = canvas.getContext('2d');
+                const width = canvas.width;
+
+                // ✨ 起跑線在右側，終點線在左側
+                const startLineX = width - 70;
+                const finishLineX = 100;
+
+                ctx.clearRect(0, 0, width, canvas.height);
+                ctx.fillStyle = '#f8fafc';
+                ctx.fillRect(0, 0, width, canvas.height);
+
+                // 畫起跑線 (右側)
+                ctx.beginPath();
+                ctx.moveTo(startLineX, 0);
+                ctx.lineTo(startLineX, canvas.height);
+                ctx.strokeStyle = '#cbd5e1';
+                ctx.lineWidth = 4;
+                ctx.stroke();
+                ctx.fillStyle = '#64748b';
+                ctx.font = "bold 16px Arial";
+                ctx.fillText("起跑線", startLineX + 10, 30);
+
+                // 畫終點線 (左側)
+                ctx.beginPath();
+                ctx.moveTo(finishLineX, 0);
+                ctx.lineTo(finishLineX, canvas.height);
+                ctx.strokeStyle = '#ef4444';
+                ctx.lineWidth = 4;
+                ctx.setLineDash([10, 5]);
+                ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.fillStyle = '#ef4444';
+                ctx.font = "bold 16px Arial";
+                ctx.fillText("終點", finishLineX - 50, 30);
+
+                let allFinished = true;
+
+                racersRef.current.forEach((racer, index) => {
+                    const y = 60 + index * 70;
+
+                    // 畫跑道分隔線
+                    ctx.beginPath();
+                    ctx.moveTo(0, y + 20);
+                    ctx.lineTo(width, y + 20);
+                    ctx.strokeStyle = '#e2e8f0';
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+
+                    // 畫選手圖示
+                    ctx.font = "40px serif";
+                    ctx.fillText(racer.icon, racer.x - 20, y + 10);
+
+                    // 畫選手名稱 (固定在右側)
+                    ctx.font = "14px Arial";
+                    ctx.fillStyle = "#334155";
+                    ctx.fillText(racer.name, startLineX + 10, y + 5);
+
+                    if (racing) {
+                        // ✨ 向左跑的邏輯
+                        if (racer.x > finishLineX) {
+                            racer.x -= racer.speed * (0.8 + Math.random() * 0.4);
+                            allFinished = false;
+                        } else {
+                            racer.x = finishLineX;
+                            if (racer.time === 0) {
+                                racer.time = (100 / racer.speed).toFixed(1);
+                            }
+                        }
+                    }
+
+                    // 顯示真實速度數字 (固定在左側)
+                    if (racer.time > 0) {
+                        ctx.fillStyle = "#059669";
+                        ctx.font = "bold 16px Arial";
+                        ctx.fillText(racer.realSpeed, 10, y + 10);
+                    }
+                });
+
+                if (racing) {
+                    if (allFinished) {
+                        setRacing(false);
+                        setFinished(true);
+                    } else {
+                        requestAnimationFrame(drawRace);
+                    }
+                }
+            }; // drawRace 函數到這裡正確結束
+
+            // React 狀態更新 (必須在 drawRace 外面)
+            useEffect(() => {
+                drawRace();
+            }, []);
+
+            useEffect(() => {
+                if (racing) {
+                    drawRace();
+                }
+            }, [racing]);
+
+            // ✨ 彩蛋判斷邏輯
+            const hasBothBalls = racers.some(r => r.id === 'hit_ball') && racers.some(r => r.id === 'pitch_ball');
+            const hasPitchAndHuman = racers.some(r => r.id === 'pitch_ball') && racers.some(r => r.id === 'human');
+
+            return (
+                <div className="bg-white p-6 rounded-3xl shadow-xl">
+
+
+                    <SectionTitle title="大自然速度王：公式大解密" icon={Trophy} color="red" />
+
+                    {/* 上方網格區：公式與變因 */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                        <div className="bg-blue-50 p-6 rounded-2xl border-l-4 border-blue-500">
+                            <h3 className="text-xl font-bold text-blue-800 mb-2">速度公式</h3>
+                            <div className="text-2xl font-mono text-center my-4 bg-white p-4 rounded-xl shadow-sm flex flex-col justify-center items-center gap-2">
+                                <div className="font-bold text-3xl">v = d ÷ t</div>
+                                <div className="text-sm text-gray-500">(速度 = 距離 ÷ 時間)</div>
+                            </div>
+                        </div>
+
+                        <div className="bg-gray-50 p-6 rounded-2xl border-l-4 border-gray-500">
+                            <h3 className="text-xl font-bold text-gray-800 mb-2">科學實驗重點：控制變因</h3>
+                            <p className="text-gray-700 leading-relaxed">
+                                為了公平比較，所有選手必須從<span className="font-bold text-red-500">「同一條起跑線」</span>出發，並跑<span className="font-bold text-red-500">「相同的距離」</span>。
+                            </p>
+                        </div>
+                    </div>
+
+                    {/* 中間獨立區：彩蛋 1 (1.2倍) */}
+                    {hasBothBalls && (
+                        <div className="bg-green-50 p-6 rounded-2xl border-l-4 border-green-500 animate-fade-in shadow-sm mb-6">
+                            <h3 className="text-xl font-bold text-green-800 mb-2">🎉 觸發隱藏彩蛋：1.2 倍的加乘魔術！</h3>
+                            <p className="text-green-800 leading-relaxed">
+                                太幸運了！這場比賽剛好同時出現了<span className="font-bold text-blue-700">「擊出棒球 ☄️」</span>與<span className="font-bold text-blue-700">「投手投球 ⚾」</span>。<br />
+                                注意看！當打者全力揮棒時，球被球棒反彈出去的速度，大約會是原本投手投過來速度的 <span className="font-black text-red-500 text-xl mx-1">1.2 倍</span> 喔！快來看看這 0.2 倍的差距，在賽道上有多明顯吧！
+                            </p>
+                        </div>
+                    )}
+
+                    {/* 中間獨立區：彩蛋 2 (6倍) */}
+                    {hasPitchAndHuman && (
+                        <div className="bg-blue-50 p-6 rounded-2xl border-l-4 border-blue-500 animate-fade-in shadow-sm mb-6">
+                            <h3 className="text-xl font-bold text-blue-800 mb-2">🏃‍♂️ 觸發隱藏彩蛋：人類 vs 棒球！</h3>
+                            <p className="text-blue-800 leading-relaxed">
+                                哇！這場比賽剛好同時出現了<span className="font-bold text-red-700">「投手投球 ⚾」</span>與<span className="font-bold text-red-700">「人類 🏃」</span>。<br />
+                                你知道嗎？職棒投手的球速大約是一般成年人衝刺速度的 <span className="font-black text-blue-600 text-xl mx-1">6 倍</span> 喔！這也是為什麼棒球場上，防守球員必須靠「傳球」來截殺跑者，因為球永遠飛得比人跑得快！
+                            </p>
+                        </div>
+                    )}
+
+                    {/* 下方區：預測與比賽區塊 (從這裡往下保留你原本的程式碼) */}
+                    <div className="bg-orange-50 p-4 rounded-2xl mb-6 border-l-4 border-orange-500">
+                        <Instruction text="1. 請「拖曳」下方的選手名牌來預測名次。 2. 按下開始比賽！(每次隨機出現5位選手)" />
+
+                        <div className="flex items-center justify-center gap-4 mb-2 text-orange-700 font-bold text-sm md:text-base bg-orange-100/50 py-2 rounded-lg">
+                            <span>🚀 速度最快</span>
+                            <div className="flex-1 h-1 bg-gradient-to-r from-orange-500 to-yellow-300 rounded-full mx-2"></div>
+                            <span>🐢 速度最慢</span>
+                        </div>
+
+                        <div className="text-center font-bold text-orange-800 mt-4 mb-2">👇 你的預測排名 (可拖曳排序)</div>
+                        <div className="flex flex-wrap gap-2 justify-center mb-2">
+                            {racers.map((racer, index) => (
+                                <div
+                                    key={racer.id}
+                                    draggable={!racing}
+                                    onDragStart={(e) => handleDragStart(e, index)}
+                                    onDragOver={handleDragOver}
+                                    onDrop={(e) => handleDrop(e, index)}
+                                    className={`px-4 py-2 bg-white border-2 border-orange-200 rounded-lg shadow-sm flex items-center gap-2 select-none transition-all ${racing ? 'opacity-50 cursor-not-allowed' : 'cursor-move hover:border-orange-400 hover:shadow-md hover:-translate-y-1'}`}
+                                >
+                                    <span className="text-gray-400 font-mono text-xs mr-1">{index + 1}</span>
+                                    <GripVertical size={16} className="text-gray-400" />
+                                    <span className="text-xl">{racer.icon}</span>
+                                    <span className="font-bold text-gray-700">{racer.name}</span>
+                                </div>
+                            ))}
+                        </div>
+                        <p className="text-center text-sm text-gray-500 mb-2">（排名順序：左 → 右，對應跑道：上 → 下）</p>
+
+                        {finished && (
+                            <div className="mt-4 pt-4 border-t-2 border-orange-200 animate-fade-in">
+                                <div className="text-center font-bold text-green-700 mb-3 text-lg">✨ 實際正確排名</div>
+                                <div className="flex flex-wrap gap-2 justify-center">
+                                    {[...racers].sort((a, b) => b.speed - a.speed).map((r, i) => (
+                                        <div key={r.id} className="px-3 py-2 bg-green-50 border-2 border-green-500 rounded-lg shadow-sm flex flex-col items-center justify-center transform hover:scale-105 transition-transform min-w-[110px]">
+                                            {/* 上層：名次、圖示、名稱 (保持橫向排列) */}
+                                            <div className="flex items-center gap-2 mb-2">
+                                                <span className="w-6 h-6 rounded-full bg-green-200 text-green-800 flex items-center justify-center font-bold text-sm shadow-sm">{i + 1}</span>
+                                                <span className="text-xl">{r.icon}</span>
+                                                <span className="font-bold text-green-900">{r.name}</span>
+                                            </div>
+                                            {/* 下層：時速 (獨立一行並置中) */}
+                                            <span className="text-xs font-mono font-bold text-green-700 bg-white px-3 py-1 rounded-full border border-green-200 shadow-sm">
+                                                {r.realSpeed}
+                                            </span>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    <div className="mb-4 flex justify-center gap-4">
+                        <button
+                            onClick={startRace}
+                            disabled={racing}
+                            className={`px-8 py-4 text-xl rounded-full font-bold flex items-center gap-2 shadow-xl transition-transform transform active:scale-95 ${racing ? 'bg-gray-400 text-white' : 'bg-red-500 hover:bg-red-600 text-white'}`}
+                        >
+                            {racing ? <Timer className="animate-spin" /> : <Play />}
+                            {racing ? "比賽中..." : "開始比賽"}
+                        </button>
+
+                        {/* ✨ 移除 finished 的條件限制，讓按鈕常駐顯示，並加上 disabled 屬性保護 */}
+                        <button
+                            onClick={resetRace}
+                            disabled={racing}
+                            className={`px-6 py-4 text-xl rounded-full font-bold border-2 transition-all ${racing ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50 shadow-md active:scale-95'}`}
+                        >
+                            換一批選手
+                        </button>
+                    </div>
+
+                    <div className="w-full bg-slate-100 rounded-2xl overflow-hidden shadow-inner border border-slate-300">
+                        <canvas ref={canvasRef} width={800} height={400} className="w-full h-auto block" />
+                    </div>
+
+                    {finished && (
+                        <div className="mt-6 text-center animate-bounce-back">
+                            <p className="text-2xl text-green-600 font-bold mb-2">🏆 比賽結束！</p>
+                            <p className="text-gray-600 font-bold">請看上方區塊，比對看看你的預測和實際排名一不一樣喔！</p>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        // --- 主應用程式 ---
+        const App = () => {
+            // 記錄目前選擇的大分類 (四大實驗室)
+            const [activeCategory, setActiveCategory] = useState(0);
+            // 記錄目前選擇的小單元 (次級分頁)
+            const [activeSubTab, setActiveSubTab] = useState(0);
+
+            // 當切換大分類時，自動將小單元重置回該分類的第一個
+            const handleCategoryChange = (index) => {
+                setActiveCategory(index);
+                setActiveSubTab(0);
+            };
+
+            // 定義兩層式的選單架構
+            const categories = [
+                {
+                    title: "🔍 實驗室 1：生活中的力",
+                    btnClass: "bg-orange-500",
+                    shadowClass: "shadow-orange-200",
+                    ringClass: "ring-orange-500",
+                    modules: [
+                        { title: "力的分類", component: ForceLab, icon: Hand },
+                        { title: "力的魔術師", component: ForceEffects, icon: MagicWand },
+                        { title: "力的三要素", component: ThreeElements, icon: Move }
+                    ]
+                },
+                {
+                    title: "⚖️ 實驗室 2：彈力與浮力",
+                    btnClass: "bg-teal-500",
+                    shadowClass: "shadow-teal-200",
+                    ringClass: "ring-teal-500",
+                    modules: [
+                        { title: "彈簧測力", component: SpringScale, icon: SpringIcon },
+                        { title: "彈性測試", component: ElasticityLab, icon: Droplet },
+                        { title: "沉浮實驗", component: BuoyancyLab, icon: Droplet }
+                    ]
+                },
+
+                {
+                    title: "🧲 實驗室 3：摩擦與重力",
+                    btnClass: "bg-red-500",
+                    shadowClass: "shadow-red-200",
+                    ringClass: "ring-red-500",
+                    modules: [
+                        { title: "尋找地心引力", component: GravityLab, icon: Globe },
+                        { title: "摩擦力大作戰", component: FrictionLab, icon: Scale },
+                        { title: "滑落實驗", component: RampLab, icon: Play } // ✨ 新增這一行
+                    ]
+                },
+                {
+                    title: "⏱️ 實驗室 4：速度賽車場",
+                    btnClass: "bg-blue-500",
+                    shadowClass: "shadow-blue-200",
+                    ringClass: "ring-blue-500",
+                    modules: [
+                        { title: "真空墜落", component: VacuumDrop, icon: Globe },
+                        { title: "速度競賽", component: SpeedRace, icon: Trophy }
+                    ]
+                }
+            ];
+
+            // 取得目前應該渲染的元件
+            const ActiveComponent = categories[activeCategory].modules[activeSubTab].component;
+
+            return (
+                <div className="min-h-screen bg-gradient-to-br from-blue-50 to-purple-50 font-sans text-gray-800 pb-20">
+                    <header className="bg-white shadow-md p-4 sticky top-0 z-50">
+                        <div className="max-w-5xl mx-auto flex items-center justify-center">
+                            <h1 className="text-2xl md:text-3xl font-black text-blue-600 tracking-tighter flex items-center gap-2">
+                                🚀 國小自然：力與運動
+                            </h1>
+                        </div>
+                    </header>
+
+                    <main className="max-w-6xl mx-auto mt-8 px-4">
+                        {/* 1. 第一層：四大實驗室大按鈕 */}
+                        <div className="flex flex-wrap gap-3 md:gap-4 mb-6 justify-center">
+                            {categories.map((category, index) => {
+                                const isActive = activeCategory === index;
+                                return (
+                                    <button
+                                        key={index}
+                                        onClick={() => handleCategoryChange(index)}
+                                        className={`px-5 py-3 md:px-6 md:py-4 rounded-full text-base md:text-lg font-black transition-all duration-300 border-4 ${isActive
+                                            ? `${category.btnClass} text-white border-transparent shadow-xl ${category.shadowClass} scale-105`
+                                            : 'bg-white text-gray-500 border-gray-100 hover:bg-gray-50 hover:border-gray-200 hover:scale-105 shadow-sm'
+                                            }`}
+                                    >
+                                        {category.title}
+                                    </button>
+                                );
+                            })}
+                        </div>
+
+                        {/* 2. 第二層：該實驗室下的小單元分頁 */}
+                        <div className="flex flex-wrap gap-2 md:gap-3 mb-8 justify-center bg-white/60 p-3 rounded-3xl border border-gray-200 shadow-sm max-w-fit mx-auto">
+                            {categories[activeCategory].modules.map((mod, index) => {
+                                const Icon = mod.icon;
+                                const isSubActive = activeSubTab === index;
+                                const currentCat = categories[activeCategory];
+
+                                return (
+                                    <button
+                                        key={index}
+                                        onClick={() => setActiveSubTab(index)}
+                                        className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm sm:text-base font-bold transition-all shadow-sm ${isSubActive
+                                            ? `${currentCat.btnClass} text-white shadow-md scale-105 ring-2 ring-offset-2 ${currentCat.ringClass}`
+                                            : 'bg-white text-gray-500 hover:bg-gray-100'
+                                            }`}
+                                    >
+                                        <Icon size={18} />
+                                        {mod.title}
+                                    </button>
+                                );
+                            })}
+                        </div>
+
+                        {/* 3. 內容顯示區：只顯示單一實驗 */}
+                        <div className="transition-all duration-300 transform animate-fade-in">
+                            <ActiveComponent />
+                        </div>
+                    </main>
+
+                    <footer className="text-center mt-12 text-gray-400 text-sm font-bold">
+                        <p>最佳瀏覽體驗：平板/電腦</p>
+                    </footer>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+
+</html>
